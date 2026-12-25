@@ -14,6 +14,8 @@ import { AttackLabelLayer } from './AttackLabelLayer';
 import { CustomIpMarker } from './CustomIpMarker';
 import { PlacedLabelsOverlay } from './PlacedLabelsOverlay';
 import { MARKER_Z } from './mapLayers';
+import { createThreatIcon } from './mapMarkers';
+import { threatsOver } from '../../lib/threatsOver';
 import { CrosshairPick } from './CrosshairPick';
 import { ZoomTimerGuard } from './ZoomTimerGuard';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -35,7 +37,7 @@ interface AttackPreviewMapProps {
   waypoints: Waypoint[];
   /** Already filtered for author-hidden threats (`useVisibleMission`). */
   threats: ThreatInstance[];
-  threatSystems: { id: string; max_range_nm: number }[];
+  threatSystems: { id: string; max_range_nm: number; name?: string; threat_type?: string }[];
   flightMembers: FlightMember[];
   /** Drawn draggable while the IP is a custom point (on a phone: tap it, then Move). */
   customIp?: Coordinates;
@@ -150,6 +152,14 @@ export function AttackPreviewMap({
   const waypointIcons = useMemo(() => new Map(waypoints.map((wp) => [wp.id, waypointIcon(String(wp.steerpoint))])), [waypoints]);
   const rangeOf = useMemo(() => new Map(threatSystems.map((s) => [s.id, s.max_range_nm])), [threatSystems]);
 
+  // The view is framed on the attack, so a big ring often fills it edge to edge: the site gets its marker
+  // (as on the planner's map) and the systems reaching the target are named in a strip.
+  const threatIcons = useMemo(() => new Map(threatSystems.map((s) => [s.id, createThreatIcon(s.threat_type ?? '', false)])), [threatSystems]);
+  const covering = useMemo(
+    () => (targetWaypoint ? threatsOver(targetWaypoint.coordinates, threats, threatSystems) : []),
+    [targetWaypoint, threats, threatSystems],
+  );
+
   const fitPoints = useMemo(() => {
     if (!targetWaypoint) return waypoints.map((wp) => wp.coordinates);
     const picture = attack ? buildAttackPicture(attack, ipAnchor, targetWaypoint) : undefined;
@@ -207,6 +217,11 @@ export function AttackPreviewMap({
           );
         })}
 
+        {threats.map((threat) => {
+          const icon = rangeOf.get(threat.systemId) ? threatIcons.get(threat.systemId) : undefined;
+          return icon && <Marker key={`site-${threat.id}`} position={ll(threat.position)} icon={icon} zIndexOffset={MARKER_Z.threat} interactive={false} />;
+        })}
+
         {/* The other jets: their track only, thin, in the jet's colour, under the selected one. */}
         {wingmen.map((w, i) =>
           w.picture?.lines
@@ -236,6 +251,13 @@ export function AttackPreviewMap({
       </MapContainer>
 
       <PlacedLabelsOverlay labels={placedLabels} />
+
+      {covering.length > 0 && !busy && (
+        <div className="absolute top-3 left-3 z-[1000] max-w-[60%] bg-dcs-navy/90 text-white text-xs px-3 py-1.5 rounded shadow pointer-events-none">
+          <span className="text-gray-300">Target inside range of </span>
+          {covering.map((c) => `${c.count > 1 ? `${c.count}× ` : ''}${c.name}`).join(' · ')}
+        </div>
+      )}
 
       <button
         type="button"

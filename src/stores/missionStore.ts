@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
-import { importedMemberCallsign } from '../lib/callsign';
+import { importedMemberCallsign, importedMissionName } from '../lib/callsign';
 import { importNotes } from '../lib/importNotes';
 import { removeAttackFrom, moveAttackCustomIp } from '../lib/missionOps';
 import { saveStrikeTo, removeStrikeFrom, setStrikeOffsets as setStrikeOffsetsIn } from '../lib/strike';
@@ -268,11 +268,12 @@ export const useMissionStore = create<MissionState>((set, get) => ({
       }));
 
     // Create flight members from units (position is 1-4). An empty unit callsign
-    // falls back to "Viper 1-2" from the group's (lib/callsign.ts), the same
+    // falls back to "Viper 1-2" from the group's (lib/callsign.ts), and the
+    // author's own flight name (LANCE) wins over DCS's stock callsign, the same
     // function the "Choose your flight" step names the jets with.
     const flightMembers: FlightMember[] = group.units.slice(0, 4).map((unit, idx) => ({
       id: uuidv4(),
-      callsign: importedMemberCallsign(group.callsign, unit.callsign, idx),
+      callsign: importedMemberCallsign(group.callsign, unit.callsign, idx, group.name),
       position: (idx + 1) as 1 | 2 | 3 | 4,
       role: idx === 0 ? 'flight_lead' as const : 'wingman' as const,
       aircraftId: normalizeAircraftType(group.aircraft_type),
@@ -289,7 +290,7 @@ export const useMissionStore = create<MissionState>((set, get) => ({
     // Create the mission
     const mission: Mission = {
       id: uuidv4(),
-      name: `${group.callsign} - ${group.name}`,
+      name: importedMissionName(group.callsign, group.name),
       date: new Date().toISOString().split('T')[0],
       theater,
       bullseye: data.bullseye,
@@ -413,7 +414,9 @@ export const useMissionStore = create<MissionState>((set, get) => ({
     const { mission } = get();
     if (!mission) return [];
     const saved = saveStrikeTo(mission, strike, members, uuidv4);
-    edit({ ...saved.mission, updatedAt: new Date().toISOString() });
+    // One jet is not a strike: it is kept as a plain attack, in the same Undo step.
+    const next = members.length < 2 ? removeStrikeFrom(saved.mission, strike.id) : saved.mission;
+    edit({ ...next, updatedAt: new Date().toISOString() });
     return saved.attackIds;
   },
 

@@ -1766,6 +1766,17 @@ for (const key of ['releaseAltitude_ft', 'rollInAltitude_ft', 'diveAngle_deg', '
   const nanChecks = runAttackChecks({ profileType: 'dive_ccip', profile: { ...cleanDive, [key]: NaN } as never });
   ok(`attackChecks: dive ${key} = NaN is an error`, hasErrors(nanChecks), JSON.stringify(nanChecks));
 }
+// A level release on the floor, over a target whose height is not a whole foot (issue 4: 2,090 ft over 1,590.4 ft was refused).
+// Red when (releasePoint, level): either Math.round goes. Seen before the change: an error, "Release 500 ft AGL is inside ... min-safe 500 ft".
+{
+  const floor500 = { ...(refWeapon('mk82') as object), min_release_alt_ft: 500, frag_min_safe_alt_ft: 500 } as never;
+  const at = (msl: number, elev: number) => runAttackChecks({ profileType: 'level_ccrp', profile: { type: 'level_ccrp', ingressHeading_deg: 200, releaseAltitude_ft: msl, releaseSpeed_ktas: 450, egressDirection: 'right' } as never, weapon: floor500, targetElevation_ft: elev });
+  const autoBuilt = [1590.4, 1590.5, 1589.6, 0, -0.5, -1290.5, 3.28084].map((e) => at(Math.round(500 + e), e));
+  ok('release floor: auto-build\'s 500 ft over a target of any height saves, with one "at the minimum" note',
+     autoBuilt.every((c) => !hasErrors(c) && c.filter((x) => x.kind === 'at-minimum' && x.level === 'warn').length === 1), JSON.stringify(autoBuilt.filter(hasErrors)));
+  ok('release floor: one foot lower is still refused, one foot higher has no note',
+     hasErrors(at(2089, 1590.4)) && !hasErrors(at(2091, 1590.4)) && at(2091, 1590.4).every((c) => c.kind !== 'at-minimum'));
+}
 const cleanLevel = { type: 'level_ccrp', ingressHeading_deg: 200, releaseAltitude_ft: 3000, releaseSpeed_ktas: 450, egressDirection: 'right' };
 ok('attackChecks: level releaseAltitude_ft = NaN is an error',
    hasErrors(runAttackChecks({ profileType: 'level_ccrp', profile: { ...cleanLevel, releaseAltitude_ft: NaN } as never, targetElevation_ft: 0 })));
@@ -3281,7 +3292,7 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
   const envelope = (weaponId: string, patch: object) =>
     runAttackChecks({
       profileType: 'dive_ccip', profile: { ...cleanDive, rollInAltitude_ft: 50000, ...patch } as never, weapon: real.find((r) => r.id === weaponId) as never,
-    }).filter((c) => c.kind !== 'no-data');
+    }).filter((c) => c.kind === undefined); // what the card would print: not the caution, nor the editor's "at the minimum" note
   ok('Durandal: a release under its 250 ft minimum is an error, at 250 ft it is fine, and over 620 kt is a warning',
      envelope('blu107', { releaseAltitude_ft: 249 }).some((c) => c.level === 'error' && c.text.includes('minimum 250 ft')) &&
      envelope('blu107', { releaseAltitude_ft: 250 }).length === 0 &&

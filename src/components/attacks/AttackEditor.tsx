@@ -12,7 +12,7 @@ import { JetStrip, JET_COLORS } from './JetStrip';
 import { AttackPreviewMap, type PreviewAttack } from '../map/AttackPreviewMap';
 import { FragPanel, PlayStrikeButton, playbackLaunchFromEditor } from '@playback';
 import type { PlaybackSystemRow } from '../playback/types';
-import { draftAttackData, draftFromAttack, draftIpAnchor, resolveDraft, setIp, type DraftContext, type ResolvedDraft } from '../../lib/attackDraft';
+import { draftAttackData, draftFromAttack, draftIpAnchor, resolveDraft, saveBlocker, setIp, type DraftContext, type ResolvedDraft } from '../../lib/attackDraft';
 import { newJet, newStrike, jetsOfStrike, respace, sortJets, setStrikeIp, strikeIpOf, syncJetIp, jetFired, assignFlanks, leadSideOf, withTotOffsets, type Jet } from '../../lib/strikeDraft';
 import { attackSpeedOf, coneGrade, fmtStrikeTime, strikeFlank, strikeFragRule, strikeOf, strikeReadout, type StrikeJet } from '../../lib/strike';
 import { buildAttackPicture } from '../../lib/attackPicture';
@@ -147,7 +147,13 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
   };
 
   const allSavable = jets.length > 0 && drafts.every((d, i) => d.data && resolved[i].canSave);
-  const canSave = allSavable && (!strike || jets.length >= 2);
+  const canSave = allSavable;
+  /** What stands between the planner and Save, jet by jet, or what Save will do with a strike of one. */
+  const saveNotes = jets.flatMap((j, i) => {
+    const why = resolved[i] && saveBlocker(resolved[i]);
+    return why ? [strike ? `${callsignOf(j, i)}: ${why}` : why] : [];
+  });
+  if (!saveNotes.length && strike && jets.length < 2) saveNotes.push('One jet only: it is saved as a single attack. Tick a second jet on the Group tab for a strike.');
 
   const handleSave = () => {
     if (!canSave) return;
@@ -239,7 +245,13 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
   const fragRule = strikeFragRule(strike);
 
   const canMakeStrike = !strike && mission.flightMembers.length > 1 && !!jets[0]?.draft.targetWaypointId;
-  const saveLabel = strike ? 'Save strike' : `${attack ? 'Update' : 'Save'} attack`;
+  const saveLabel = strike && jets.length > 1 ? 'Save strike' : `${attack ? 'Update' : 'Save'} attack`;
+
+  const saveNoteLines = saveNotes.length > 0 && (
+    <div className="text-xs text-amber-300 space-y-0.5" role="status">
+      {saveNotes.map((n) => <div key={n}>{canSave ? '' : 'Cannot save yet. '}{n}</div>)}
+    </div>
+  );
 
   const previewMap = (
     <AttackPreviewMap
@@ -290,6 +302,7 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
           tabs={strike ? ['group', ...jets.map((_, i) => i)] : undefined}
           tab={tab}
           onTab={setTab}
+          notes={saveNoteLines}
           actions={
             <>
               {canMakeStrike && (
@@ -297,7 +310,6 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
                   + Wingman
                 </button>
               )}
-              {strike && jets.length < 2 && <span className="mr-auto text-xs text-amber-300">Add a second jet on the Group tab</span>}
               <button onClick={onClose} className="min-h-[44px] px-4 rounded bg-gray-700 hover:bg-gray-600 transition-colors">Cancel</button>
               <button
                 onClick={handleSave}
@@ -321,7 +333,8 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
           {jetStrip}
           <div className="flex-1 overflow-y-auto pr-2">{controls}</div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 mt-3 border-t border-gray-700">
+          <div className="pt-3 mt-3 border-t border-gray-700">{saveNoteLines}</div>
+          <div className="flex items-center justify-end gap-3 pt-2">
             {canMakeStrike && (
               <button
                 type="button"
@@ -332,7 +345,6 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
                 + Wingman (strike)
               </button>
             )}
-            {strike && jets.length < 2 && <span className="mr-auto text-xs text-amber-300">Add a second jet on the Group tab</span>}
             {/* 3D playback of the whole strike (every jet), built from the drafts and times as they are now (unsaved edits included). */}
             <PlayStrikeButton
               disabled={!allSavable}
@@ -378,6 +390,8 @@ interface PhoneEditorLayoutProps {
   tabs?: ('group' | number)[];
   tab: 'group' | number;
   onTab: (tab: 'group' | number) => void;
+  /** Why Save is off, over the buttons. */
+  notes: ReactNode;
   actions: ReactNode;
 }
 
@@ -392,7 +406,7 @@ interface PhoneEditorLayoutProps {
  * previous tab. A swipe that starts on a slider or a box is that control's,
  * and a mostly-vertical drag is a scroll, so neither changes jet.
  */
-function PhoneEditorLayout({ map, readout, sideView, jetStrip, strikeReadout, controls, tabs, tab, onTab, actions }: PhoneEditorLayoutProps) {
+function PhoneEditorLayout({ map, readout, sideView, jetStrip, strikeReadout, controls, tabs, tab, onTab, notes, actions }: PhoneEditorLayoutProps) {
   const [showSide, setShowSide] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -457,7 +471,10 @@ function PhoneEditorLayout({ map, readout, sideView, jetStrip, strikeReadout, co
           {controls}
         </div>
 
-        <div className="shrink-0 flex items-center justify-end gap-2 px-3 py-2 border-t border-gray-700 bg-dcs-navy">{actions}</div>
+        <div className="shrink-0 px-3 py-2 border-t border-gray-700 bg-dcs-navy space-y-1">
+          {notes}
+          <div className="flex items-center justify-end gap-2">{actions}</div>
+        </div>
       </div>
     </div>
   );

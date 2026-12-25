@@ -401,6 +401,9 @@ export function ProfileForm({
 }
 
 export function Problems({ resolved, prefix }: { resolved: ResolvedDraft; prefix?: string }) {
+  // "At the minimum" is for the planner only: the card does not print it.
+  const notes = resolved.checks.filter((c) => c.kind === 'at-minimum');
+  const printed = resolved.checks.filter((c) => c.kind !== 'at-minimum');
   return (
     <>
       {resolved.problems.length > 0 && (
@@ -408,10 +411,15 @@ export function Problems({ resolved, prefix }: { resolved: ResolvedDraft; prefix
           {resolved.problems.map((p) => <li key={p}>• {prefix ? `${prefix}: ` : ''}{p}</li>)}
         </ul>
       )}
-      {resolved.checks.length > 0 && (
+      {notes.length > 0 && (
+        <div className="text-sm text-yellow-300 border border-yellow-700 bg-yellow-900 bg-opacity-20 rounded p-3 space-y-1">
+          {notes.map((c) => <div key={c.text}>⚠ {prefix ? `${prefix}: ` : ''}{c.text}</div>)}
+        </div>
+      )}
+      {printed.length > 0 && (
         <div className="text-sm border border-red-800 bg-red-950 bg-opacity-40 rounded p-3 space-y-1">
           <div className="font-semibold text-red-300">{prefix ? `${prefix} will` : 'This attack will'} print with warnings:</div>
-          {resolved.checks.map((c) => (
+          {printed.map((c) => (
             <div key={c.text} className={c.level === 'error' ? 'text-red-400' : 'text-yellow-400'}>⚠ {c.text}</div>
           ))}
         </div>

@@ -423,7 +423,7 @@ export function buildKneeboardCard(
       return anchor ? distanceNm(anchor.point, targetWp.coordinates) : undefined;
     })(),
   })
-    .filter((c) => c.kind !== 'no-data')
+    .filter((c) => c.kind === undefined)
     .map((c) => c.text);
 
   const releaseMode =

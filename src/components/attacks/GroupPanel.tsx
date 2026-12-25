@@ -123,7 +123,7 @@ export function GroupPanel({ strike, jets, resolved, ctx, aircraft, onStrike, on
               );
             })}
         </div>
-        {jets.length < 2 && <div className="text-xs text-amber-300 mt-1">A strike needs at least two jets.</div>}
+        {jets.length < 2 && <div className="text-xs text-amber-300 mt-1">A strike needs at least two jets. With one, Save keeps a single attack.</div>}
       </div>
 
       {/* One column on a phone: a slider squeezed into half its width can't be dragged. */}

@@ -24,6 +24,8 @@ import { useMissionStore } from '../src/stores/missionStore';
 import { NEAR_RADIUS_NM, NEAR_ROWS, defaultNearWaypoint, nearThreatsAt, threatTotals, waypointThreatCounts } from '../src/lib/landing/nearThreats';
 import { FRAME_MAX_HALF_NM, FRAME_MIN_HALF_NM, frameAround } from '../src/lib/landing/overviewFrame';
 import { buildOverview } from '../src/lib/landing/overviewModel';
+import { authorFlightName, importedMemberCallsign, importedMissionName } from '../src/lib/callsign';
+import { threatsOver } from '../src/lib/threatsOver';
 import { filterChoices, flightChoices, flightLabelOf, flightMatches } from '../src/lib/landing/flightChoices';
 import { jetCardsFromGroup, jetCardsFromMission, readinessOf } from '../src/lib/landing/jetCards';
 import { editedWhen, editedWhenCapital } from '../src/lib/landing/editedWhen';
@@ -291,7 +293,7 @@ const types = flightChoices(groups, aircraft, new Set(['f16c', 'f18c', 'f4e']));
 // Seen: FAIL C1 grouped by aircraft in the mission's order, flights in theirs  [["F-16C Viper",["Flight 7"]],["F/A-18C Hornet",["Colt 2"]],...
 ok('C1 grouped by aircraft in the mission\'s order, flights in theirs',
   JSON.stringify(types.map((t) => [t.aircraftName, t.flights.map((f) => f.label)])) ===
-    JSON.stringify([['F-16C Viper', ['Venom 1', 'Jester 4', 'Nameless', 'Flight 7']], ['F/A-18C Hornet', ['Colt 2']], ['F-4E Phantom II', ['Uzi 1']], ['AH-64D_BLK_II', ['Lance 1']]]),
+    JSON.stringify([['F-16C Viper', ['Venom 1', 'Jester 4', 'Nameless 1', 'Flight 7']], ['F/A-18C Hornet', ['Colt 2']], ['F-4E Phantom II', ['Uzi 1']], ['AH-64D_BLK_II', ['Lance 1']]]),
   JSON.stringify(types.map((t) => [t.aircraftName, t.flights.map((f) => f.label)])));
 // Red when (flightChoices): `profileAircraftIds ? profileAircraftIds.has(aircraftId) : null` becomes `true`.
 // Seen: FAIL C2 the Apache has no delivery profiles and is still listed; while the library loads nothing is said
@@ -308,7 +310,47 @@ ok('C3 "4" finds Jester 4 only; "f16" every F-16; "venom 1" Venom 1; "hornet" th
 // Red when (flightLabelOf): `return call || (group.name ?? '').trim() || ...` loses the group-name fallback.
 // Seen: FAIL C3 a label from the lead's callsign, then the group name, then the place in the list
 ok('C3 a label from the lead\'s callsign, then the group name, then the place in the list',
-  flightLabelOf({ callsign: 'Viper12', name: 'x' }, 0) === 'Viper 1' && flightLabelOf({ callsign: '', name: 'Hawg' }, 0) === 'Hawg' && flightMatches({ label: 'Rage 5', aircraftName: 'F/A-18C Hornet', aircraftId: 'f18c' }, 'f/a-18'));
+  flightLabelOf({ callsign: 'Viper12', name: '' }, 0) === 'Viper 1' && flightLabelOf({ callsign: '', name: 'Hawg' }, 0) === 'Hawg 1' && flightMatches({ label: 'Rage 5', aircraftName: 'F/A-18C Hornet', aircraftId: 'f18c' }, 'f/a-18'));
+// Red when (flightMatches): the model-number half of the test goes. Seen before the change: "18" found nothing.
+ok('C5 "18" finds the Hornet and "16" every F-16, while "4" still finds only Jester 4 (not the F-4E)',
+  JSON.stringify(labels('18')) === '["Colt 2"]' && labels('16').length === 4 && JSON.stringify(labels('4')) === '["Jester 4"]', JSON.stringify({ h: labels('18'), v: labels('16') }));
+// Red when (authorFlightName) returns undefined always: every flight goes back to its DCS callsign.
+{
+  const named: [string, string, string | undefined][] = [
+    ['LANCE', 'Uzi11', 'LANCE 1'], ['HAWG-1', 'Springfield11', 'HAWG 1'], ['Viper 1 (Hot)', 'Viper11 1-1', 'Viper 1'], ['LANCE-EMER-1', 'Chevy11', 'LANCE-EMER 1'],
+    ['Aggressor Vipers (Air Start)-2', 'Uzi11', 'Aggressor Vipers 2'], ['Cowboy 1', 'Uzi11', 'Cowboy 1'],
+    ['Colt', 'Colt 2-1', undefined], ['HAWG', 'Hawg11', undefined], ['Aerial-2', 'Uzi11', undefined], ['New Airplane Group', 'Uzi11', undefined], ['', 'Uzi11', undefined],
+  ];
+  const wrong = named.filter(([g, c, want]) => authorFlightName(g, c) !== want).map(([g, c]) => `${g}/${c} → ${authorFlightName(g, c)}`);
+  ok('C6 a flight takes the author\'s name, and the DCS callsign only when that name says nothing', wrong.length === 0, wrong.join('; '));
+  ok('C6 its jets and the mission follow the name; the DCS callsign stays in the mission\'s name',
+    importedMemberCallsign('Uzi11', 'Uzi12', 1, 'LANCE') === 'LANCE 1-2' && importedMemberCallsign('Uzi11', 'Uzi12', 1, 'Aerial-1') === 'Uzi 1-2' &&
+      importedMissionName('Uzi11', 'LANCE') === 'LANCE 1 (Uzi 1)');
+  const twins = flightChoices([group('Viper 1-1', 'Viper 1 (Hot)', 'F-16C_50', 2), group('Viper 1-1', 'Viper 1 (Cold)', 'F-16C_50', 2)], aircraft, null)[0].flights.map((f) => f.label);
+  ok('C6 two groups with one label keep their full names in the list', twins.join('|') === 'Viper 1 (Hot)|Viper 1 (Cold)', twins.join('|'));
+}
+// The editor's map names what reaches the target. Red when the range test or the status test goes.
+{
+  const at = { lat: 36, lon: 38 };
+  const site = (systemId: string, nm: number, status = 'active') => ({ systemId, status, position: { lat: 36 + nm / 60, lon: 38 } }) as never;
+  const systems = [{ id: 'a', max_range_nm: 10, name: 'Short' }, { id: 'b', max_range_nm: 40, name: 'Long' }];
+  const over = threatsOver(at, [site('a', 5), site('a', 6), site('a', 15), site('b', 30), site('b', 10, 'destroyed'), site('zz', 1)], systems);
+  ok('T1 the systems whose ring covers the target, longest reach first, with their count', over.map((o) => `${o.count} ${o.name}`).join() === '1 Long,2 Short', JSON.stringify(over));
+}
+// A strike of one is kept as a plain attack, in one Undo step. Red when (saveStrike): `members.length < 2` goes.
+{
+  const storeBefore = useMissionStore.getState();
+  useMissionStore.setState({ mission: { id: 'm', name: 'm', attacks: [], strikes: [], flightMembers: [], waypoints: [], threats: [] } as never, past: [], future: [] });
+  const strike = { id: 's1', name: 'S', ip: {}, spacing_s: 10 } as never;
+  const jet = (attackerId: string, totOffset_s: number) => ({ data: { attackerId, sequenceNumber: 1 } as never, totOffset_s });
+  useMissionStore.getState().saveStrike(strike, [jet('a', 0)]);
+  const one = useMissionStore.getState();
+  const oneOk = one.mission?.attacks.length === 1 && !one.mission.attacks[0].strikeId && one.mission.strikes?.length === 0 && one.past.length === 1;
+  useMissionStore.getState().saveStrike(strike, [jet('a', 0), jet('b', 10)]);
+  const two = useMissionStore.getState().mission;
+  useMissionStore.setState(storeBefore, true);
+  ok('K1 a strike with one jet saves as a single attack in one step; with two it is a strike', oneOk && two?.strikes?.length === 1 && two.attacks.filter((a) => a.strikeId === 's1').length === 2);
+}
 // The step names each jet exactly as the import will store it, an empty unit callsign included.
 // Red when (jetCardsFromGroup): the callsign goes back to its own fallback, `formatCallsign(unit.callsign ?? '') || `Pilot ${i + 1}``.
 // Seen: FAIL C4 the step's jet names are the imported mission's, even where the mission left a callsign empty  {"shown":["Testcall 2-1","Pilot 2"],"stored":["Testcall 2-1","Testcall 2-2"]}

@@ -42,8 +42,10 @@ export interface AttackCheck {
    * Set on the "no data on file" note. It says something about the weapon's
    * reference row, not about this attack's numbers, so the card prints it as a
    * caution under the header instead of a weapon-section warning.
+   * "at-minimum" says the release sits exactly on the weapon's floor: allowed,
+   * worth a look in the editor, and never printed (a 500 ft laydown always is).
    */
-  kind?: 'no-data';
+  kind?: 'no-data' | 'at-minimum';
 }
 
 export interface AttackCheckInput {
@@ -168,10 +170,12 @@ function releasePoint(profile: Partial<AttackProfile>, targetElevation_ft?: numb
     case 'level_ccrp':
     case 'standoff':
       // These store MSL; only comparable to AGL limits when we know the ground.
+      // Whole feet on both sides, as auto-build and the screen round them: a
+      // target at 1,590.4 ft made a 2,090 ft release "499.6 ft", under a 500 ft floor.
       return {
         alt_agl:
           isNum(p.releaseAltitude_ft) && isNum(targetElevation_ft)
-            ? p.releaseAltitude_ft - targetElevation_ft
+            ? Math.round(p.releaseAltitude_ft) - Math.round(targetElevation_ft)
             : undefined,
         speed_ktas: isNum(p.releaseSpeed_ktas) ? p.releaseSpeed_ktas : undefined,
       };
@@ -304,6 +308,10 @@ export function runAttackChecks(input: AttackCheckInput): AttackCheck[] {
         level: 'error',
         text: `Release ${ft(rp.alt_agl)} AGL is inside the frag envelope — min-safe ${ft(weapon.frag_min_safe_alt_ft)}`,
       });
+    }
+    const floor = Math.max(weapon.min_release_alt_ft ?? 0, weapon.frag_min_safe_alt_ft ?? 0);
+    if (!isLoft && floor > 0 && rp.alt_agl === floor) {
+      checks.push({ level: 'warn', text: `Release is at the ${weapon.name} minimum, ${ft(floor)} AGL: no margin below it`, kind: 'at-minimum' });
     }
     if (isNum(weapon.max_release_alt_ft) && rp.alt_agl > weapon.max_release_alt_ft) {
       checks.push({

@@ -191,6 +191,12 @@ export function resolveDraft(draft: AttackDraft, ctx: DraftContext): ResolvedDra
   return resolved;
 }
 
+/** Why this jet cannot be saved as it stands, in the editor's own words; undefined when it can. */
+export function saveBlocker(resolved: ResolvedDraft): string | undefined {
+  if (resolved.canSave) return undefined;
+  return resolved.problems[0] ?? resolved.checks.find((c) => c.level === 'error')?.text ?? 'the attack is not complete yet';
+}
+
 /**
  * The attack exactly as Save writes it. The preview map and the side view
  * draw this, so what is on screen is what gets saved.

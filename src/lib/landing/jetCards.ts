@@ -54,7 +54,7 @@ export function jetCardsFromGroup(group: FragOrdersPlayerGroup): JetCardModel[] 
   return group.units.slice(0, IMPORTED_JETS).map((unit, i) => ({
     key: `u${i}`,
     position: i + 1,
-    callsign: importedMemberCallsign(group.callsign, unit.callsign, i),
+    callsign: importedMemberCallsign(group.callsign, unit.callsign, i, group.name),
     role: i === 0 ? ROLE_WORDS.flight_lead : ROLE_WORDS.wingman,
     stores: (unit.loadout ?? []).map((s) => ({ quantity: s.quantity, name: s.name, known: s.weapon_id !== null })),
   }));
