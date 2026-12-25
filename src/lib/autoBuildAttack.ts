@@ -8,6 +8,7 @@ import { SUPPORTED_GEOMETRIES, diveParams, levelParams, loftParams, popupParams 
 import { weaponClassOf, offeredTo, storesMappedFor, geometrySuitsWeapon, isFired, WEAPON_CLASS_LABEL } from './weaponClass';
 import { diveRanges } from './diveAim';
 import { calculateBearing, calculateDistance } from './coordinates';
+import { iasToTas_kt } from './airspeed';
 import { runAttackChecks, type AttackCheck } from './attackChecks';
 import { resolveIpAnchor, inferIpFrom, initialIpOverrideFrom, type IpAnchor } from './ipAnchor';
 import {
@@ -372,6 +373,9 @@ export function autoBuildAttack(input: AutoBuildInput): AutoBuildResult {
     }
     return clamped;
   };
+  /** A gauge speed is the same number over any target; the true airspeed behind it is not. */
+  const trueSpeed = (p: { releaseSpeed_ktas: number; releaseSpeed_kias?: number }, releaseAgl: number): number =>
+    p.releaseSpeed_kias != null ? Math.round(iasToTas_kt(p.releaseSpeed_kias, (target.elevation_ft ?? 0) + releaseAgl)) : p.releaseSpeed_ktas;
   const raiseToFloor = (value: number, what: string, unit = 'ft'): number => {
     if (value >= floor) return value;
     adjustments.push(`${what} raised ${value.toLocaleString()} → ${floor.toLocaleString()} ${unit}: ${weapon.name} minimum / frag min-safe`);
@@ -396,7 +400,7 @@ export function autoBuildAttack(input: AutoBuildInput): AutoBuildResult {
     diveNumbers = {
       rollIn,
       release,
-      speed: speedClamp(dive.releaseSpeed_ktas),
+      speed: speedClamp(trueSpeed(dive, release)),
       ingress: Math.max(dive.ingressAltitude_ft ?? rollIn, rollIn),
       g: dive.pulloutG ?? 4,
     };
@@ -405,7 +409,7 @@ export function autoBuildAttack(input: AutoBuildInput): AutoBuildResult {
     joinRange_nm = diveRanges({ ...dive, rollInAltitude_ft: rollIn, releaseAltitude_ft: release, releaseSpeed_ktas: diveNumbers.speed }, isFired(weaponClass)).rollIn_nm;
   } else if (level) {
     const releaseAgl = raiseToFloor(level.releaseAltitude_ft, 'Release', 'ft AGL');
-    const speed = speedClamp(level.releaseSpeed_ktas);
+    const speed = speedClamp(trueSpeed(level, releaseAgl));
     // Profiles are AGL; the level profile stores MSL for the jet's altimeter.
     levelNumbers = { releaseAgl, releaseMsl: Math.round(releaseAgl + (target.elevation_ft ?? 0)), speed };
     joinRange_nm = levelReleaseRange_nm(releaseAgl, speed) + LEVEL_RUN_IN_NM;

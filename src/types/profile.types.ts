@@ -41,6 +41,12 @@ export interface ActionPointParams {
 export interface LevelParams extends ActionPointParams {
   releaseAltitude_ft: number; // AGL
   releaseSpeed_ktas: number;
+  /**
+   * The speed on the gauge at release, for a profile that sits on a sight
+   * table's own row. When set it wins: auto-build works the true airspeed from
+   * it at the target's height, and `releaseSpeed_ktas` is only its sea-level value.
+   */
+  releaseSpeed_kias?: number;
 }
 
 export interface DiveParams extends ActionPointParams {
@@ -48,6 +54,12 @@ export interface DiveParams extends ActionPointParams {
   diveAngle_deg: number;
   releaseAltitude_ft: number; // AGL — floored to the weapon at auto-build time
   releaseSpeed_ktas: number;
+  /**
+   * The speed on the gauge at release, for a profile that sits on a sight
+   * table's own row. When set it wins: auto-build works the true airspeed from
+   * it at the target's height, and `releaseSpeed_ktas` is only its sea-level value.
+   */
+  releaseSpeed_kias?: number;
   pulloutG?: number;
   ingressAltitude_ft?: number; // AGL, before roll-in; defaults to roll-in altitude
 }

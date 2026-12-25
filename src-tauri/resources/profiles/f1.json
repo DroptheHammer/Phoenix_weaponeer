@@ -1,5 +1,23 @@
 [
   {
+    "id": "f1.dive.man20",
+    "aircraftId": "f1",
+    "name": "20° Manual Dive",
+    "summary": "Fixed reticle, 20° dive, 420 kt indicated, release by 3,000 ft",
+    "geometry": "dive",
+    "deliveryMode": "MAN",
+    "weaponClasses": ["bomb_ld"],
+    "defaultFor": ["bomb_ld"],
+    "params": { "ingressAltitude_ft": 6500, "rollInAltitude_ft": 6500, "diveAngle_deg": 20, "releaseAltitude_ft": 3000, "releaseSpeed_kias": 420, "releaseSpeed_ktas": 437, "pulloutG": 4 },
+    "procedure": [
+      "Sight in manual bombing mode, depression set, station selected",
+      "Roll in, establish 20° and 420 kt indicated — hold them",
+      "Reticle on the target at release altitude: pickle, 4 G recovery"
+    ],
+    "source": "release height and speed on the SAMP 250 LD 20° / 3,000 ft / 420 kt cell of Mirage F1 Kneeboards by AKA_Relent (DCS User Files no. 3329090), for an 11,000 kg jet; roll-in and pull-out are the planner's own estimates",
+    "verified": false
+  },
+  {
     "id": "f1.dive.man30",
     "aircraftId": "f1",
     "name": "30° Manual Dive",
@@ -7,7 +25,7 @@
     "geometry": "dive",
     "deliveryMode": "MAN",
     "weaponClasses": ["bomb_ld", "bomb_hd", "rocket"],
-    "defaultFor": ["bomb_ld", "bomb_hd", "rocket"],
+    "defaultFor": ["bomb_hd", "rocket"],
     "params": { "ingressAltitude_ft": 8000, "rollInAltitude_ft": 8000, "diveAngle_deg": 30, "releaseAltitude_ft": 4500, "releaseSpeed_ktas": 450, "pulloutG": 4 },
     "procedure": [
       "Sight in manual bombing mode, depression set, station selected",

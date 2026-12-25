@@ -1,5 +1,9 @@
 # Delivery planning reference — pop-up, dive and loft deliveries
 
+**This is for a flight simulator.** Phoenix Weaponeer plans missions flown in
+DCS World, a PC game. Every number here serves the game's own aircraft and
+weapons, and none of it is meant for real flying.
+
 What public F-16 documentation says a pop-up attack is, how it is planned,
 and what that implies for the profile library. Written 2026-09-07 after the
 question "isn't this in the docs?" — it was not. It is now.

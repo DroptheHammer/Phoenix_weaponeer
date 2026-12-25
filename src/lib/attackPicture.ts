@@ -6,6 +6,7 @@
  * and words live here and nowhere else.
  */
 
+import { tasToIas_kt } from './airspeed';
 import type { Attack, DiveCCIPProfile, LevelCCRPProfile, LoftCCRPProfile, PopupCCIPProfile } from '../types/attack.types';
 import type { Waypoint, Coordinates } from '../types/waypoint.types';
 import type { IpAnchor } from './ipAnchor';
@@ -175,6 +176,15 @@ export function buildAttackPicture(attack: Attack, ipAnchor: IpAnchor | undefine
   }
 }
 
+/**
+ * The release speed on the callout. A fixed sight's setting holds at the speed on the gauge, so a manual
+ * bomb delivery leads with that; every other delivery is flown by the computer and keeps true airspeed.
+ */
+function releaseSpeedText(attack: Attack, speed_ktas: number, releaseAltitude_msl: number): string {
+  if (attack.deliveryMode !== 'MAN' || isFired(attack.weaponClass)) return `${speed_ktas} KTAS`;
+  return `${Math.round(tasToIas_kt(speed_ktas, releaseAltitude_msl))} KIAS (${Math.round(speed_ktas)} KTAS)`;
+}
+
 function divePicture(attack: Attack, profile: DiveCCIPProfile, ipAnchor: IpAnchor | undefined, targetWaypoint: Waypoint): AttackPicture {
   const { aimOff_ft } = diveRanges(profile, isFired(attack.weaponClass));
   const g = calculateDiveGeometry(targetWaypoint.coordinates, profile.ingressHeading_deg, {
@@ -220,7 +230,7 @@ function divePicture(attack: Attack, profile: DiveCCIPProfile, ipAnchor: IpAncho
       position: g.releasePoint,
       side: 'bottom',
       permanent: true,
-      lines: [`${releaseLabel} ${ft(profile.releaseAltitude_ft)}ft AGL @ ${profile.releaseSpeed_ktas} KTAS`],
+      lines: [`${releaseLabel} ${ft(profile.releaseAltitude_ft)}ft AGL @ ${releaseSpeedText(attack, profile.releaseSpeed_ktas, (targetWaypoint.elevation_ft ?? 0) + profile.releaseAltitude_ft)}`],
     },
     targetMarker(g.targetPoint, g.attackHeading),
   );
@@ -280,7 +290,7 @@ function levelPicture(attack: Attack, profile: LevelCCRPProfile, ipAnchor: IpAnc
       position: g.releasePoint,
       side: 'bottom',
       permanent: true,
-      lines: [`${releaseLabel} ~${nm1(g.releaseRange_nm)}nm out`, `${ft(profile.releaseAltitude_ft)}ft MSL @ ${profile.releaseSpeed_ktas} KTAS`],
+      lines: [`${releaseLabel} ~${nm1(g.releaseRange_nm)}nm out`, `${ft(profile.releaseAltitude_ft)}ft MSL @ ${releaseSpeedText(attack, profile.releaseSpeed_ktas, profile.releaseAltitude_ft)}`],
     },
     targetMarker(g.targetPoint, g.attackHeading),
   );

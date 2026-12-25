@@ -176,6 +176,14 @@ impl DeliveryProfile {
             Ok(v)
         };
 
+        // Optional, dive and level: the speed on the gauge. It wins over the true airspeed.
+        let gauge_speed = || -> Result<(), String> {
+            match opt_num(p, "releaseSpeed_kias")? {
+                Some(v) if !(150.0..=700.0).contains(&v) => Err(format!("params.releaseSpeed_kias {v} is outside 150–700 kt")),
+                _ => Ok(()),
+            }
+        };
+
         let result: Result<(), String> = (|| {
             // Any visual profile may anchor its run-in: a round action range and check turn.
             if let Some(range) = opt_num(p, "actionRange_nm")? {
@@ -192,12 +200,14 @@ impl DeliveryProfile {
                 "level" => {
                     positive("releaseAltitude_ft")?;
                     positive("releaseSpeed_ktas")?;
+                    gauge_speed()?;
                 }
                 "dive" => {
                     let roll_in = positive("rollInAltitude_ft")?;
                     let release = positive("releaseAltitude_ft")?;
                     dive_angle("diveAngle_deg")?;
                     positive("releaseSpeed_ktas")?;
+                    gauge_speed()?;
                     if roll_in <= release {
                         return Err(format!("roll-in {roll_in} ft is not above release {release} ft"));
                     }

@@ -21,6 +21,7 @@ import { loadoutWeapons, weaponChoicesFor } from '../../lib/autoBuildAttack';
 import { calculateDistance } from '../../lib/coordinates';
 import { loftPullUpTimer_s } from '../../lib/loftPlanning';
 import { formatCallsign } from '../../lib/callsign';
+import { tasToIas_kt } from '../../lib/airspeed';
 import { isFired, weaponClassOf } from '../../lib/weaponClass';
 import { SIGHT_OWN_RANGE, type SightFigure } from '../../lib/sightSetting';
 import { targetCandidates, ipCandidates, waypointLabel } from '../../lib/waypointOptions';
@@ -267,7 +268,7 @@ export function JetPanel({ draft, resolved, ctx, onChange, fuzeOptions, aircraft
           </div>
           <div className="text-xs text-gray-400 mt-2">{angleOffHint}</div>
 
-          {profile && <KeyNumbers profile={profile} sightText={sight?.editorText} pullUpTimer_s={timer} />}
+          {profile && <KeyNumbers profile={profile} sightText={sight?.editorText} gaugeAt_ft={build.profile?.deliveryMode === 'MAN' && !isFired(build.weaponClass) ? target?.elevation_ft ?? 0 : undefined} pullUpTimer_s={timer} />}
 
           {/* These describe what auto-build did. Once the numbers are
               hand-edited they no longer describe what is on screen, so they
@@ -484,21 +485,25 @@ function SightBox({ sight, own, onChange }: { sight: SightFigure | null; own?: n
 export function KeyNumbers({
   profile,
   sightText,
+  gaugeAt_ft,
   pullUpTimer_s,
 }: {
   profile: AttackProfile;
   /** The sight setting in the editor's words, when the attack has one. */
   sightText?: string;
+  /** A manual bomb delivery's target height: the release speed is then also given as the gauge shows it. */
+  gaugeAt_ft?: number;
   pullUpTimer_s?: number;
 }) {
   const ft = (v: number) => `${Math.round(v).toLocaleString()} ft`;
+  const gauge = (ktas: number, msl: number) => (gaugeAt_ft == null ? '' : ` (${Math.round(tasToIas_kt(ktas, msl))} on the gauge)`);
   let text: string;
   switch (profile.type) {
     case 'dive_ccip':
-      text = `Roll in ${ft(profile.rollInAltitude_ft)} AGL · ${profile.diveAngle_deg}° dive · Release by ${ft(profile.releaseAltitude_ft)} AGL @ ${Math.round(profile.releaseSpeed_ktas)} kt · ${profile.pulloutG} G`;
+      text = `Roll in ${ft(profile.rollInAltitude_ft)} AGL · ${profile.diveAngle_deg}° dive · Release by ${ft(profile.releaseAltitude_ft)} AGL @ ${Math.round(profile.releaseSpeed_ktas)} kt${gauge(profile.releaseSpeed_ktas, (gaugeAt_ft ?? 0) + profile.releaseAltitude_ft)} · ${profile.pulloutG} G`;
       break;
     case 'level_ccrp':
-      text = `Level ${ft(profile.releaseAltitude_ft)} MSL @ ${Math.round(profile.releaseSpeed_ktas)} kt`;
+      text = `Level ${ft(profile.releaseAltitude_ft)} MSL @ ${Math.round(profile.releaseSpeed_ktas)} kt${gauge(profile.releaseSpeed_ktas, profile.releaseAltitude_ft)}`;
       break;
     case 'popup_ccip':
       text = `Run-in ${ft(profile.runInAltitude_ft)} AGL @ ${profile.runInSpeed_ktas} kt · Pop ${profile.popDistance_nm.toFixed(1)} nm · Climb ${Math.round(profile.climbAngle_deg)}° to ${ft(profile.apexAltitude_ft)} · Pull down ${ft(profile.rollInAltitude_ft)} · ${profile.diveAngle_deg}° dive · Release by ${ft(profile.releaseAltitude_ft)} AGL`;
