@@ -120,7 +120,7 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
       carry Mk-82 values that auto-build applies to bombs only. Needs
       per-rocket numbers from the manuals.
 - [x] **A manual sight's mils follow a customized attack** — built, below
-      under "Unreleased (for v0.4.1)"; how it works is in
+      under "v0.4.1"; how it works is in
       `docs/DELIVERY_PLANNING.md`, "Manual sight". Still open from it:
   - [ ] *A notice on opening an old save* whose fixed sight number is no
         longer printed.
@@ -221,8 +221,6 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
 
 ## In progress
 
-- [ ] **0.4.1: saving fixes and the sight figures** (started 2026-12-25).
-      Built, not released: everything below under "Unreleased".
 - [ ] **Phone web app on a real Android phone.** The iPhone has been checked;
       an Android phone hasn't yet. In Chrome: Add to Home Screen, offline
       launch, the share sheet, screen wake lock, GPS for "Strike near me",
@@ -251,7 +249,7 @@ waypoint list on 2026-10-03).
 
 ## Shipped
 
-### Unreleased (for v0.4.1)
+### v0.4.1 — 2026-12-25
 - **Manual sight figures come from the jet's own sight table** (F-5E, F-4E,
   Mirage F1, A-4E-C) and follow every change under Customize: the figure the
   game kneeboard prints, an estimate marked "est." near one, and otherwise
