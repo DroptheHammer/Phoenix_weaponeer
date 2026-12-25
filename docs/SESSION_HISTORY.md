@@ -2,6 +2,99 @@
 
 Full session-by-session pickup notes for the DCS Attack Planner, archived here so `CLAUDE.md` stays short. Sessions are newest-first. `CLAUDE.md`'s own "Session Pickup Notes" section should hold only the current/latest session — when a session ends, move the outgoing notes here (prepend, since this file is newest-first) rather than letting them pile up in CLAUDE.md. Durable lessons and decisions that should shape future sessions regardless of when they happened belong in the memory system, not just here — check `~/.claude/projects/-Users-<user>-Projects-Phoenix-Weaponeer/memory/MEMORY.md` before assuming something here is the only record of it.
 
+**Session:** 2026-11-19 UTC (Fable 5.2 on the main Mac). **v0.4.0
+"Polish and Playback" released and published, marked Latest**
+(2026-11-19T20:50Z):
+https://github.com/DroptheHammer/Phoenix_weaponeer/releases/tag/v0.4.0.
+It carries the 3D strike playback (desktop), the new front page and Flight
+overview, the redesign (header, icon rail, lettering, dialogs), the About
+dialog, the phoenix icon and a loading splash whose time is set in Settings
+(2 seconds unless changed), dive bombs that aim off, the frag warning by
+blast radius, and hidden threats never mentioned.
+- Privacy scan clean (known false positives only; every commit date UTC).
+  Gates: geo-check 1,428/0, core 160, desktop 40 + 2 ignored, `npm run
+  build`. The slow browser checks were run once before the release:
+  `shell-shots` 126, `playback-shots` 215 steps, the five `web-smoke`
+  scripts and the main one at phone size, all clean.
+- Version bump `5a3ad52`, tag `v0.4.0`. Release CI run **44611173141**
+  green on all three platforms; all seven installers attached.
+- Web app (GitHub Pages) publish run **44612667404**, started by the
+  publish: green (build and deploy). The live site was redeployed at about
+  20:53 UTC.
+- Release notes list known issues: the manual sight figures (fix planned
+  for 0.4.1), the loft card's push time running late, the 3D playback only
+  flown on a Mac so far, and 0.3.4's open gaps. They also tell people to
+  open and save again any dive attack made before 0.4.0.
+- ROADMAP: "Unreleased" became "v0.4.0 — 2026-11-19"; playback on the phone
+  and video export of a playback were added as open.
+- The notes of the 0.4.0 build's last day are at the top of
+  `docs/SESSION_HISTORY.md`; the five days before are under them.
+
+### Next: 0.4.1, the sight fix
+
+**The manual sight figures (mils) are a known issue in 0.4.0**: the F-5E,
+F-4E, Mirage F1 and A-4E-C cards still print one fixed number per profile.
+The user put the fix off to 0.4.1 on 2026-11-19 after seeing it built.
+
+**The fix is built on the branch `v040-sight`** (pushed; three commits on
+top of `main` as it stood at 19:33 UTC on 2026-11-19, so it needs moving
+onto today's `main`: expect small conflicts in the import list at the end
+of `scripts/geo-check.ts`, in `scripts/bundle-budget.json` and in the
+Budgets table of `docs/DESIGN_SYSTEM.md`). A build of it is
+`Other Items/v040-builds/Sight look 1.app`. On the branch: the tables' data
+(`crates/core/data/sight_tables.json`: three community kneeboard packs and
+the A-4E-C mod's own kneeboard, 181 printed points), the lookup
+(`src/lib/sightTables.ts`, `airspeed.ts`), what prints
+(`src/lib/sightSetting.ts`), the card's SIGHT line, the editor's key line
+and a box under Customize for the pilot's own figure, the four sources in
+About and the read-me, and a "Manual sight" section in
+`docs/DELIVERY_PLANNING.md`. The eight fixed numbers are out of the bundled
+profiles there.
+- **His decision still to get, as one before-and-after table of card
+  lines:** which default dives move onto the tables' own settings. Without
+  a move most default cards say `SIGHT — no figure (outside table)`, and
+  over a high target (Nevada) all of them do, because the defaults are in
+  true airspeed and the tables in gauge speed. Recommended: F-5E 30° dive
+  to release 5,000 ft at 450 on the gauge (118); F-5E 45° to 5,000 ft at
+  500 (49); F-5E Snakeyes start as the 500 ft laydown (185); A-4E-C 30° to
+  3,000 ft at 450 (40) and 45° to 4,000 ft at 400 (40); a new Mirage F1 20°
+  dive, 3,000 ft at 420 (185); the F-4E dives stay. A moved default needs
+  the release speed held on the gauge (`releaseSpeed_kias` on the profile,
+  turned into true airspeed at the target's height), rocket profiles that
+  keep today's numbers, and the card's release label showing the gauge
+  speed.
+- **Left out of the fix, to pin on the roadmap when it merges:** a notice
+  on opening an old save, the F-4E's own bombing calculator, the F-5E test
+  drops. The check against the current DCS F-5E manual is already pinned;
+  the user has no copy, so do not ask him for it again.
+- Before it merges: set `baselineBytes` in `scripts/bundle-budget.json` to
+  the built figure (the tables add about 23 KB at start-up), and run
+  `scripts/shell-shots.cjs` once (its About check counts the list).
+- Memory: `project-sight-mils-follow-customize`. The design paper and its
+  rulings are in `Other Items/v040-work/b3/BUILD_SPEC_S18_SIGHT_TABLES.md`
+  (git-ignored, main Mac only); the build is lighter than the paper.
+
+### Also open
+
+- **Old branches on GitHub, no longer needed:** `v040-shell`,
+  `v040-playback-full`, `v040-playback`, `v040-landing-data`. Ask before
+  deleting a remote branch. The rollback tag `pre-0.4.0` stays.
+- **Questions for the user that 0.4.0 did not need, one at a time:** how to
+  credit the pop-up model's source in About (and whether the A-4E-C mod and
+  the modules' own manuals belong there); the audit of real-world manuals
+  already named in docs and data notes (memory
+  `project-no-restricted-military-sources`); a small table of weapon
+  numbers that would change (a release floor and a speed warning).
+- **The icon on Windows and Linux is the navy square.** A see-through
+  emblem needs the same phoenix on a plain white background from him
+  (`docs/ARTWORK.md`).
+- From before 0.4.0: the 0.3.3 loadout screens on the iPhone (ask only if
+  the user has the phone); the CLI loadouts have never been looked at on
+  screen; a real Android phone check (`docs/MOBILE_WEB_PLAN.md`);
+  `docs/BUILD_SESSIONS_PLAN.md` is finished and can move to `docs/archive/`.
+
+---
+
 **Session:** 2026-11-19 UTC (Fable 5.2 on the main Mac): the last day of the
 0.4.0 build, ending with the release. Moved here whole from `CLAUDE.md` when
 0.4.0 was published (2026-11-19 20:50 UTC). Read it top to bottom as it was

@@ -115,6 +115,9 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
       was checked. Two drag spellings were fixed on the way: the F1's
       `MK-82 Snakeyes` loads as the Snakeye, and `Mk-84 AIR * 2` (no row) is
       no longer taken for the slick Mk-84.
+- [ ] The Kneeboards panel's attack list says "DIVE CCIP" for a manual dive
+      (seen 2026-12-25). It prints the geometry's internal name; it should
+      say the delivery the card says.
 - [ ] Sight settings for rockets on the manual-dive profiles. Rocket cards show
       no sight number, on purpose: the A-4E, F-4E, Mirage F1 and F-5E profiles
       carry Mk-82 values that auto-build applies to bombs only. Needs
