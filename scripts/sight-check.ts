@@ -9,6 +9,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { iasToTas_kt, tasToIas_kt } from '../src/lib/airspeed';
+import { autoBuildAttack } from '../src/lib/autoBuildAttack';
+import { buildAttackPicture } from '../src/lib/attackPicture';
+import { sightFigure } from '../src/lib/sightSetting';
 import { SIGHT_SOURCES, SIGHT_TABLES, lookupSight, tableFor, type SightLookup } from '../src/lib/sightTables';
 
 const ok = (name: string, cond: boolean, detail = '') => {
@@ -148,4 +151,44 @@ const ok = (name: string, cond: boolean, detail = '') => {
   ok('sight [ST8]: a bomb the document names gets its table as its own, a slick bomb it does not name borrows it, a retarded bomb never borrows, and a jet with no table gets none',
      own?.table.id === 'f5e.mk82ld' && own.standIn === false && borrowed?.table.id === 'f5e.mk82ld' && borrowed.standIn === true &&
      tableFor('f5e', 'mk82se')?.table.id === 'f5e.mk82se' && tableFor('f4e', 'mk82air') === null && tableFor('f1', 'samp250hd') === null && tableFor('f16c', 'mk82') === null);
+}
+
+// ─── The default dives, on their tables' own settings (0.4.1; DCS World kneeboard figures) ───
+{
+  const ref = JSON.parse(readFileSync('crates/core/data/reference.json', 'utf8')) as { weapons: { id: string }[] };
+  const lib = (ac: string) => JSON.parse(readFileSync(`src-tauri/resources/profiles/${ac}.json`, 'utf8')) as { id: string; params: { releaseAltitude_ft: number; releaseSpeed_ktas: number; releaseSpeed_kias?: number } }[];
+  const wp = (id: string, steerpoint: number, type: string, lat: number, elevation_ft: number) => ({ id, steerpoint, name: id, type, coordinates: { lat, lon: -115 }, elevation_ft });
+  const run = (ac: string, weaponId: string, elevation: number, profileId?: string) => {
+    const target = wp('t', 3, 'target', 36, elevation);
+    const mission = { waypoints: [wp('ip', 2, 'ip', 36.25, elevation), target], flightMembers: [{ id: 'p', callsign: 'A 1-1', aircraftId: ac, position: 1, loadout: [] }], threats: [], attacks: [] };
+    const b = autoBuildAttack({ mission, targetWaypointId: 't', attackerId: 'p', weapons: ref.weapons, profiles: lib(ac), threatSystems: [], overrides: { weaponId, profileId } } as never);
+    const a = b.attack!;
+    const fig = sightFigure({ aircraftId: ac, weaponId, weaponClass: b.weaponClass, deliveryMode: a.deliveryMode, sourceProfileId: a.sourceProfileId, profile: a.profile, targetElevation_ft: elevation });
+    const rel = buildAttackPicture({ ...a, id: 'a' } as never, undefined, target as never)?.markers.find((m) => m.kind === 'REL')?.lines.join(' ') ?? '';
+    return { b, id: a.sourceProfileId, sight: fig?.cardText, rel, errors: b.checks.filter((c) => c.level === 'error').length };
+  };
+  // Red when a profile's release, gauge speed or defaultFor changes, or trueSpeed (autoBuildAttack.ts) leaves out the target's height.
+  const want: [string, string, string | undefined, number, string, string, string][] = [
+    ['f5e', 'mk82', undefined, 0, 'f5e.dive.man30', 'SIGHT 118 mils', '450 KIAS (480 KTAS)'],
+    ['f5e', 'mk82', undefined, 4000, 'f5e.dive.man30', 'SIGHT 108 mils (est.)', '450 KIAS (506 KTAS)'],
+    ['f5e', 'mk82', 'f5e.dive.man45', 0, 'f5e.dive.man45', 'SIGHT 49 mils', '500 KIAS (532 KTAS)'],
+    ['f5e', 'mk82se', undefined, 0, 'f5e.level.laydown', 'SIGHT 185 mils', '475 KIAS (478 KTAS)'],
+    ['a4ec', 'mk82', undefined, 0, 'a4ec.dive.man30', 'SIGHT 40 mils', '450 KIAS (468 KTAS)'],
+    ['a4ec', 'mk82', undefined, 4000, 'a4ec.dive.man30', 'SIGHT 32 mils (est.)', '450 KIAS (493 KTAS)'],
+    ['a4ec', 'mk82', 'a4ec.dive.man45', 0, 'a4ec.dive.man45', 'SIGHT 40 mils', '400 KIAS (422 KTAS)'],
+    ['f1', 'samp250', undefined, 0, 'f1.dive.man20', 'SIGHT 185 mils', '420 KIAS (437 KTAS)'],
+  ];
+  const bad = want.flatMap(([ac, w, p, e, id, sight, speed]) => {
+    const r = run(ac, w, e, p);
+    return r.id === id && r.sight === sight && r.rel.includes(speed) && r.errors === 0 ? [] : [`${ac} ${w} @${e}: ${r.id}, ${r.sight}, ${r.rel}, ${r.errors} errors`];
+  });
+  ok('sight [ST9]: a new manual attack starts on its table, holds the gauge speed over a higher target, prints that speed first, and has no error', bad.length === 0, bad.join('; '));
+  const clamped = run('f5e', 'mk82', 4000, 'f5e.dive.man45');
+  ok('sight [ST10]: the F-5E 45° dive over a 4,000 ft target is held to the bomb\'s speed limit, says so, and its figure follows the lower speed',
+     clamped.b.adjustments.some((a) => a.startsWith('Release speed 560 → 550')) && clamped.sight === 'SIGHT 45 mils (est.)', `${clamped.b.adjustments.join('; ')} / ${clamped.sight}`);
+  const rockets = [['f5e', 'hydra70', 'f5e.dive.rkt30', 4500, 450], ['a4ec', 'ffar275', 'a4ec.dive.rkt30', 4000, 400]] as const;
+  const moved = rockets.filter(([ac, w, id, alt, kt]) => { const r = run(ac, w, 0); const p = r.b.attack!.profile as { releaseAltitude_ft: number; releaseSpeed_ktas: number }; return r.id !== id || p.releaseAltitude_ft !== alt || p.releaseSpeed_ktas !== kt || !r.rel.includes(`@ ${kt} KTAS`); });
+  ok('sight [ST11]: rocket attacks keep their 0.4.0 numbers, on their own profiles', moved.length === 0, moved.map((m) => m[2]).join());
+  const off = ['f5e', 'f4e', 'f1', 'a4ec'].flatMap(lib).filter((p) => p.params.releaseSpeed_kias != null && Math.abs(iasToTas_kt(p.params.releaseSpeed_kias, p.params.releaseAltitude_ft) - p.params.releaseSpeed_ktas) > 1);
+  ok('sight [ST12]: every profile with a gauge speed carries the true airspeed it gives at sea level', off.length === 0, off.map((p) => p.id).join());
 }

@@ -803,4 +803,15 @@ mod tests {
         };
         assert!(err.contains("not a plausible depression"), "{err}");
     }
+
+    #[test]
+    fn a_gauge_release_speed_is_checked() {
+        let base = bundled_profiles().unwrap().into_iter().find(|p| p.id == "f5e.dive.man30").unwrap();
+        assert!(base.validate().is_ok());
+        for bad in [0.0, -5.0, 900.0] {
+            let mut p = base.clone();
+            p.params["releaseSpeed_kias"] = serde_json::json!(bad);
+            assert!(p.validate().is_err(), "{bad} kt on the gauge must be refused");
+        }
+    }
 }

@@ -219,6 +219,7 @@ import { hexOf as tokenHex } from './tokens.mjs';
 import { appVersion, appDefines } from './app-version.mjs';
 import { creditList, versionLine, ABOUT_WORDS, type CreditEntry } from '../src/components/about/credits';
 import { iasToTas_kt } from '../src/lib/airspeed';
+import { profilesBefore041, wordsBefore041 } from './before-0.4.1';
 import { SIGHT_SOURCES } from '../src/lib/sightTables';
 import { ELEVATION_ENTRY } from '../src/components/playback/elevationCredit';
 import { MAP_CREDIT as MAP_CREDIT_LINE } from '../src/components/map/MapCredit';
@@ -976,17 +977,18 @@ if (diveProfiles.length) {
   // none: the card works the figure from the jet's table when it is built (sightSetting.ts, sight-check.ts).
   // A squadron's own profile file may still carry a number; it rides on the attack as `sightProfile_mils`
   // (the Rust test `a_squadron_files_sight_setting_reaches_the_frontend` holds the file's road to the frontend).
-  const a4Bombs = build(scooter, 'mk82', lib('a4ec'));
+  // On the 0.4.0 numbers, which sit outside the table: the new default is checked in sight-check.ts.
+  const a4Bombs = build(scooter, 'mk82', profilesBefore041(lib('a4ec')));
   const a4Rockets = build(scooter, 'ffar275', lib('a4ec'));
-  const squadronLib = lib('a4ec').map((p: { id: string }) => (p.id === 'a4ec.dive.man30' ? { ...p, sight: { depression_mils: 105 } } : p));
+  const squadronLib = profilesBefore041(lib('a4ec')).map((p: { id: string }) => (p.id === 'a4ec.dive.man30' ? { ...p, sight: { depression_mils: 105 } } : p));
   const a4Squadron = build(scooter, 'mk82', squadronLib);
   const a4SquadronRockets = build(scooter, 'ffar275', squadronLib);
   ok('manual dive: a new bomb attack saves no fixed sight number of its own, and a squadron profile\'s number rides on it for bombs only',
      a4Bombs.attack != null && a4Bombs.attack.sightDepression_mils === undefined && a4Bombs.attack.sightProfile_mils === undefined &&
      a4Squadron.attack?.sightProfile_mils === 105 && a4SquadronRockets.attack?.sightProfile_mils === undefined,
      `${a4Bombs.attack?.sightDepression_mils} / ${a4Bombs.attack?.sightProfile_mils} / ${a4Squadron.attack?.sightProfile_mils} / ${a4SquadronRockets.attack?.sightProfile_mils}`);
-  ok('manual dive: a rocket attack on the same profile carries no sight number',
-     a4Rockets.attack?.sourceProfileId === 'a4ec.dive.man30' && a4Rockets.attack?.sightDepression_mils === undefined && a4Rockets.attack?.sightProfile_mils === undefined,
+  ok('manual dive: a rocket attack has its own profile and carries no sight number',
+     a4Rockets.attack?.sourceProfileId === 'a4ec.dive.rkt30' && a4Rockets.attack?.sightDepression_mils === undefined && a4Rockets.attack?.sightProfile_mils === undefined,
      `${a4Rockets.attack?.sourceProfileId} / ${a4Rockets.attack?.sightProfile_mils}`);
 
   // The sight is set at or before the IP, while the pilot's head is still in the
@@ -3697,7 +3699,7 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
   // from the jet's sight table (sight-check.ts holds them), so these cards are given the old words: the pins then
   // hold every other stroke of the card exactly as before, and prove the sight change moved nothing else.
   const PINNED_SIGHT = { text: 'SIGHT 100 mils', settable: true };
-  const a4eBuilt = cardOf(solo(build(scooter, mk82, lib('a4ec'))), 'atk', [mk82]);
+  const a4eBuilt = wordsBefore041(cardOf(solo(build(scooter, mk82, profilesBefore041(lib('a4ec')))), 'atk', [mk82]));
   const a4e = { ...a4eBuilt, header: { ...a4eBuilt.header, sight: PINNED_SIGHT } };
   const strikeLead = strikeMembers(withIp, sId)[1];
   const strike = cardOf({ ...withIp }, strikeLead.id, [gbu31]);
@@ -5082,7 +5084,7 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
 //     FAIL census [BL5]: every level, pop-up and loft attack (152 builds) is drawn and printed exactly as it was: …  152 builds, bdfd01a554bc9311
 //     (and `BEM: turn radius`, `describeRunIn (pop-up)`, the pop-up and side-view card pins in four themes, two `fall sibling` checks and `playback B3 [AT1]`; [BL4] stays green)
 {
-  const censusLib = (file: string) => JSON.parse(readFileSync(`src-tauri/resources/profiles/${file}.json`, 'utf8')) as { id: string; geometry: string; weaponClasses: string[] }[];
+  const censusLib = (file: string) => profilesBefore041(JSON.parse(readFileSync(`src-tauri/resources/profiles/${file}.json`, 'utf8')) as { id: string; geometry: string; weaponClasses: string[] }[]);
   const CENSUS_AIRCRAFT = ['a10c', 'a4ec', 'av8b', 'f14', 'f15e', 'f16c', 'f18c', 'f1', 'f4e', 'f5e'];
   const WEAPON_OF: Record<string, string> = { bomb_ld: 'mk82', bomb_hd: 'mk82air', rocket: 'hydra70', gun: 'gau8', cluster: 'cbu87' };
   const WANT_FIRED = '5bc737c01b51522a';
@@ -5109,8 +5111,8 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
             const built = autoBuildAttack({ mission: m, targetWaypointId: wpTgt.id, attackerId: 'p1', weapons: refWeapons, profiles: censusLib(ac), threatSystems: [], overrides: { weaponId, profileId: p.id, angleOffSide: side } } as never).attack;
             if (!built) continue;
             const attack = { ...built, id: 'a' };
-            const picture = buildAttackPicture(attack, attackIpAnchor(m.waypoints as never, attack), wpTgt as never);
-            const sideView = buildSideProfile(attack, 4000);
+            const picture = wordsBefore041(buildAttackPicture(attack, attackIpAnchor(m.waypoints as never, attack), wpTgt as never));
+            const sideView = wordsBefore041(buildSideProfile(attack, 4000));
             const card = buildKneeboardCard({ ...m, attacks: [attack] } as never, 'a', refWeapons as never, new Map(), []);
             rows.push({ key: `${p.id}|${weaponId}|${ipNm}|${side}`, fired, digest: hashOf({ pic: picture, sv: sideView, card: card && { params: card.attackSection.parameters, egress: card.egressSection } }) });
           }
@@ -5954,7 +5956,8 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
       }
 
       // [BL8] Every library bomb dive auto-builds with its offset leg drawn at 15.3 and 8 nm, and auto-build cuts
-      // the check turn for exactly the four whose roll-in ring is now shorter than the leg's abeam distance.
+      // the check turn for exactly the three whose roll-in ring is shorter than the leg's abeam distance (the A-4E's 45°
+      // was a fourth until 0.4.1 moved its release down).
       // Mutation proof: autoBuildAttack.ts the dive branch's `?? DEFAULT_OFFSET_TURN_DEG;` →
       // `?? (isFired(weaponClass) ? DEFAULT_OFFSET_TURN_DEG : DEFAULT_OFFSET_TURN_DEG + 10);` (every bomb dive starts at 30°):
       //   FAIL dive aim [BL8]: … reduced: a10c.dive.ccip30, a10c.dive.ccip45, a4ec.dive.man30, a4ec.dive.man45, a4ec.dive.cp741, …
@@ -5969,8 +5972,8 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
             if (ipNm === 15.3 && b.adjustments.some((a) => /Check turn reduced/.test(a))) reduced.push(c.id);
           }
         }
-        const want = ['a10c.dive.ccip45', 'a4ec.dive.man45', 'av8b.dive.ccip45', 'f16c.dive.lald10'];
-        ok('dive aim [BL8]: every library bomb dive auto-builds closed; the check turn is cut for exactly the four short roll-in rings',
+        const want = ['a10c.dive.ccip45', 'av8b.dive.ccip45', 'f16c.dive.lald10'];
+        ok('dive aim [BL8]: every library bomb dive auto-builds closed; the check turn is cut for exactly the three short roll-in rings',
            open === '' && [...reduced].sort().join() === want.join(), open || `reduced: ${reduced.join(', ')}`);
       }
 
