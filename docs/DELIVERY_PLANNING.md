@@ -564,10 +564,10 @@ What the two bundled profiles give:
 - The "predictable straight-in" warning does not apply: a loft runs straight
   from the IP by design.
 
-## Manual sight (2026-11-19)
+## Manual sight (2026-11-19, default dives moved 2026-12-25)
 
 A jet with a fixed sight (F-5E, F-4E, Mirage F1, A-4E-C) needs a depression
-setting before the IP. Until 0.4.0 each manual-dive profile carried one fixed
+setting before the IP. Up to 0.4.0 each manual-dive profile carried one fixed
 number that traced to no table and never moved when the attack was
 customized. Now the card and the editor work the figure from the jet's own
 sight table every time (`src/lib/sightTables.ts`, `src/lib/sightSetting.ts`;
@@ -632,13 +632,36 @@ The editor's key line also names the table (`est. near F-5E table`), because
 the planner has to judge the figure. A level laydown with no table for its
 bomb prints no sight line, as before.
 
+### The default dives (the owner's decision, 2026-12-25)
+
+A new manual attack starts on a setting its game kneeboard prints, so its card
+carries a figure:
+
+| Default | Release | On the gauge | Sight over a sea-level target |
+|---|---|---|---|
+| F-5E 30° dive | 5,000 ft | 450 kt | 118 mils |
+| F-5E 45° dive | 5,000 ft | 500 kt | 49 mils |
+| F-5E Snakeye, level laydown | 500 ft | 475 kt | 185 mils |
+| A-4E-C 30° dive | 3,000 ft | 450 kt | 40 mils |
+| A-4E-C 45° dive | 4,000 ft | 400 kt | 40 mils |
+| Mirage F1 20° dive (new) | 3,000 ft | 420 kt | 185 mils |
+
+- **The gauge speed is what is held** (`releaseSpeed_kias` on the profile).
+  Auto-build works the true airspeed from it at the target's height, so a
+  higher target gets a faster true airspeed and an estimated figure near the
+  printed one. The weapon's speed limit still wins: over a 4,000 ft target
+  the F-5E's 45° dive is held to the Mk-82's 550 kt.
+- **Rockets keep their 0.4.0 numbers** on profiles of their own
+  (`f5e.dive.rkt30`, `a4ec.dive.rkt30`); the Mirage's stay on its 30° dive.
+- A manual bomb card's release label leads with the gauge speed:
+  `450 KIAS (480 KTAS)`. Every other delivery still prints true airspeed.
+- Attacks already saved keep the numbers they were saved with.
+
 ### What it does not do
 
 - Nothing was flown to check any table against today's game. The F-5E pack's
   pages are dated January 2022.
-- The default dives do not all sit on printed points, so several default
-  cards say "no figure". Moving a default is the owner's decision, jet by jet.
-- The card's release label still shows true airspeed only.
-- No notice on opening a mission saved before 0.4.0: its old fixed number is
+- The F-4E's own dives did not move onto its pack's rows.
+- No notice on opening a mission saved before 0.4.1: its old fixed number is
   simply no longer printed.
 - The F-4E's own bombing calculator is not read.

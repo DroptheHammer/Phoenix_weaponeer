@@ -973,7 +973,7 @@ if (diveProfiles.length) {
      strafeText.includes('Fire by') && !strafeText.includes('Release by') && !strafeText.includes('Pickle by'));
   ok('rockets: Hydras build the A-10 rocket profile', build(hog, 'hydra70', lib('a10c')).attack?.sourceProfileId === 'a10c.dive.rockets');
 
-  // The A-4's manual dive. Since 0.4.0 no bundled profile carries a fixed sight number and an attack saves
+  // The A-4's manual dive. Since 0.4.1 no bundled profile carries a fixed sight number and an attack saves
   // none: the card works the figure from the jet's table when it is built (sightSetting.ts, sight-check.ts).
   // A squadron's own profile file may still carry a number; it rides on the attack as `sightProfile_mils`
   // (the Rust test `a_squadron_files_sight_setting_reaches_the_frontend` holds the file's road to the frontend).
@@ -1034,7 +1034,7 @@ if (diveProfiles.length) {
   ok('CCIP dive card: no header sight, even when the attack carries stray values',
      viperBuilt.attack?.deliveryMode === 'CCIP' && ccipCard.header.sight === undefined,
      `${viperBuilt.attack?.deliveryMode} / ${JSON.stringify(ccipCard.header.sight)}`);
-  // An attack saved before 0.4.0 carries the old fixed number; it is no longer printed.
+  // An attack saved before 0.4.1 carries the old fixed number; it is no longer printed.
   const oldSave = cardOf({ ...a4Bombs.attack, sightDepression_mils: 100 });
   ok('manual dive card: the fixed number an old save carries is not printed; the table answers instead',
      oldSave.header.sight?.text === 'SIGHT — no figure (outside table)', JSON.stringify(oldSave.header.sight));

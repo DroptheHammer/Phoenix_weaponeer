@@ -33,7 +33,7 @@ export interface Attack {
   /** The profile had not been flown in DCS when this attack was built — the card says so */
   estimated?: boolean;
   /**
-   * Before 0.4.0: the one fixed sight number a manual profile carried. Still
+   * Up to 0.4.0: the one fixed sight number a manual profile carried. Still
    * read off old files by older app versions, no longer written or printed:
    * the card works the sight from the jet's table (sightSetting.ts).
    */

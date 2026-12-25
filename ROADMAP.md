@@ -119,36 +119,13 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
       no sight number, on purpose: the A-4E, F-4E, Mirage F1 and F-5E profiles
       carry Mk-82 values that auto-build applies to bombs only. Needs
       per-rocket numbers from the manuals.
-- [ ] **A manual sight's mils follow a customized attack** (wanted by the
-      user 2026-11-15). Today each manual-dive profile carries one fixed sight
-      number, printed in the card header, and nothing changes it when the
-      pilot changes the speed, the release height, the dive angle or the bomb.
-      It should be looked up from the aircraft's own depression tables, or
-      estimated and flagged. What a search of public sources found
-      (2026-11-15): none of the eight numbers on file traces to a table. For
-      the F-5E, the user has ruled the real jet's weapons manual out as a
-      source (it carries a distribution restriction), and the DCS module's own
-      manual prints two bomb sight settings, neither near the planner's two
-      F-5E profiles. The Mirage F1 module manual covers only 10° and 20°
-      dives with the SAMP-250. Nothing was found for the F-4E (its module has
-      a bombing calculator in the game) or for the A-4E-C's dives. So the
-      F-5E's figure will be the planner's own calculation from the bomb's
-      fall, marked as an estimate, with a box for the pilot's own number, and
-      a short test flight in the game is the way to check it.
-      **Since then (2026-11-18):** the user approved carrying the figures of
-      community kneeboard packs, credited in the app's About dialog and never
-      on a card. A card prints the document's own figure on a printed point,
-      the planner's estimate marked "est." between points, and otherwise no
-      figure.
-      **A known issue in 0.4.0, to be fixed in 0.4.1** (the user's decision,
-      2026-11-19): 0.4.0 still prints the old fixed numbers. The fix is built
-      and waits on the branch `v040-sight` (the tables' data, the lookup, the
-      card line, a box for the pilot's own figure, credits in About and the
-      read-me). Still to decide there: which default dives move onto the
-      tables' own settings (without a move most default cards say "no figure",
-      and over a high target all of them do, because the defaults are in true
-      airspeed and the tables in gauge speed), and the card's release label
-      showing the gauge speed.
+- [x] **A manual sight's mils follow a customized attack** — built, below
+      under "Unreleased (for v0.4.1)"; how it works is in
+      `docs/DELIVERY_PLANNING.md`, "Manual sight". Still open from it:
+  - [ ] *A notice on opening an old save* whose fixed sight number is no
+        longer printed.
+  - [ ] *The F-4E's own bombing calculator* in the game, as a source.
+  - [ ] *Test drops in the game* with the F-5E, to check its table.
   - [ ] *F-5E figures against the current DCS F-5E manual* (pinned by the
         user 2026-11-19, a future fix). The manual that ships with today's
         game was not to hand, so the F-5E figures rest on the community
@@ -245,9 +222,7 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
 ## In progress
 
 - [ ] **0.4.1: saving fixes and the sight figures** (started 2026-12-25).
-      Built, not released: the fixes for issue 4 (below, "Unreleased"). The
-      sight figures are merged with them on the branch `v041-sight` and wait
-      for the user's choice of which default dives move.
+      Built, not released: everything below under "Unreleased".
 - [ ] **Phone web app on a real Android phone.** The iPhone has been checked;
       an Android phone hasn't yet. In Chrome: Add to Home Screen, offline
       launch, the share sheet, screen wake lock, GPS for "Strike near me",
@@ -277,6 +252,15 @@ waypoint list on 2026-10-03).
 ## Shipped
 
 ### Unreleased (for v0.4.1)
+- **Manual sight figures come from the jet's own sight table** (F-5E, F-4E,
+  Mirage F1, A-4E-C) and follow every change under Customize: the figure the
+  game kneeboard prints, an estimate marked "est." near one, and otherwise
+  "no figure". There is a box for the pilot's own figure. The tables are
+  credited in About and the read-me. 0.4.0's fixed numbers are gone.
+- **The default manual dives start on those tables' settings,** at a speed
+  held on the gauge: F-5E 30°, 45° and Snakeye laydown, A-4E-C 30° and 45°,
+  and a new Mirage F1 20° dive. Their cards show the gauge speed first.
+  Rocket attacks keep their numbers.
 - **A release exactly at a weapon's minimum saves** (issue 4). Heights are
   compared in whole feet, as they are shown; before, a 500 ft laydown over a
   target at 1,590.4 ft counted as 499.6 ft and Save stayed off. The editor
