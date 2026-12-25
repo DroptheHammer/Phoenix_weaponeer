@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import { iasToTas_kt, tasToIas_kt } from '../src/lib/airspeed';
 import { autoBuildAttack } from '../src/lib/autoBuildAttack';
 import { buildAttackPicture } from '../src/lib/attackPicture';
+import { draftFromAttack, resolveDraft } from '../src/lib/attackDraft';
+import { profilesBefore041 } from './before-0.4.1';
 import { sightFigure } from '../src/lib/sightSetting';
 import { SIGHT_SOURCES, SIGHT_TABLES, lookupSight, tableFor, type SightLookup } from '../src/lib/sightTables';
 
@@ -189,6 +191,22 @@ const ok = (name: string, cond: boolean, detail = '') => {
   const rockets = [['f5e', 'hydra70', 'f5e.dive.rkt30', 4500, 450], ['a4ec', 'ffar275', 'a4ec.dive.rkt30', 4000, 400]] as const;
   const moved = rockets.filter(([ac, w, id, alt, kt]) => { const r = run(ac, w, 0); const p = r.b.attack!.profile as { releaseAltitude_ft: number; releaseSpeed_ktas: number }; return r.id !== id || p.releaseAltitude_ft !== alt || p.releaseSpeed_ktas !== kt || !r.rel.includes(`@ ${kt} KTAS`); });
   ok('sight [ST11]: rocket attacks keep their 0.4.0 numbers, on their own profiles', moved.length === 0, moved.map((m) => m[2]).join());
+  // Red when attackDraft.ts openedProfileId returns attack?.sourceProfileId for every attack.
+  const reopen = (ac: string, weaponId: string, profiles: unknown[]) => {
+    const target = wp('t', 3, 'target', 36, 0);
+    const m = { waypoints: [wp('ip', 2, 'ip', 36.25, 0), target], flightMembers: [{ id: 'p', callsign: 'A 1-1', aircraftId: ac, position: 1, loadout: [] }], threats: [], attacks: [] as unknown[], strikes: [] };
+    const a = { ...autoBuildAttack({ mission: m, targetWaypointId: 't', attackerId: 'p', weapons: ref.weapons, profiles, threatSystems: [], overrides: { weaponId, profileId: `${ac}.dive.man30` } } as never).attack!, id: 'a' };
+    m.attacks = [a];
+    const n = resolveDraft(draftFromAttack(a as never, m as never), { mission: m, weapons: ref.weapons, profiles: lib(ac), threatSystems: [] } as never).build.attack!;
+    const p = n.profile as { releaseAltitude_ft: number; releaseSpeed_ktas: number };
+    return `${n.sourceProfileId} ${p.releaseAltitude_ft} ${p.releaseSpeed_ktas}`;
+  };
+  const opened = [
+    reopen('f5e', 'hydra70', profilesBefore041(lib('f5e'))), reopen('a4ec', 'ffar275', profilesBefore041(lib('a4ec'))),
+    reopen('f5e', 'hydra70', lib('f5e')), reopen('f5e', 'mk82', profilesBefore041(lib('f5e'))),
+  ].join('; ');
+  ok('sight [ST13]: a rocket attack saved in 0.4.0 opens on the rocket profile with its old numbers; one saved since on the bomb dive, and an old bomb dive, open on that dive',
+     opened === 'f5e.dive.rkt30 4500 450; a4ec.dive.rkt30 4000 400; f5e.dive.man30 5000 480; f5e.dive.man30 5000 480', opened);
   const off = ['f5e', 'f4e', 'f1', 'a4ec'].flatMap(lib).filter((p) => p.params.releaseSpeed_kias != null && Math.abs(iasToTas_kt(p.params.releaseSpeed_kias, p.params.releaseAltitude_ft) - p.params.releaseSpeed_ktas) > 1);
   ok('sight [ST12]: every profile with a gauge speed carries the true airspeed it gives at sea level', off.length === 0, off.map((p) => p.id).join());
 }

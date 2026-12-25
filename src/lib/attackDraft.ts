@@ -63,6 +63,21 @@ export interface DraftContext {
 }
 
 /** A fresh draft for a new attack, or the draft a saved attack re-opens as. */
+/**
+ * Up to 0.4.0 the F-5E's and the A-4E-C's 30° dive served bombs and rockets alike. In 0.4.1 the dive moved
+ * onto the bomb's sight table and rockets got a profile with the old numbers, so a rocket attack saved on
+ * the old one opens on that and keeps them. Told by its release height: one saved since has the new one.
+ */
+const ROCKET_DIVE_MOVED: Record<string, { to: string; releaseAltitude_ft: number }> = {
+  'f5e.dive.man30': { to: 'f5e.dive.rkt30', releaseAltitude_ft: 4500 },
+  'a4ec.dive.man30': { to: 'a4ec.dive.rkt30', releaseAltitude_ft: 4000 },
+};
+function openedProfileId(attack: Attack | undefined): string | undefined {
+  const moved = ROCKET_DIVE_MOVED[attack?.sourceProfileId ?? ''];
+  const release = (attack?.profile as { releaseAltitude_ft?: number } | undefined)?.releaseAltitude_ft;
+  return moved && attack?.weaponClass === 'rocket' && !attack.customized && release === moved.releaseAltitude_ft ? moved.to : attack?.sourceProfileId;
+}
+
 export function draftFromAttack(attack: Attack | undefined, mission: Mission | null): AttackDraft {
   const savedRunIn =
     attack && !attack.customized
@@ -80,7 +95,7 @@ export function draftFromAttack(attack: Attack | undefined, mission: Mission | n
     targetWaypointId: attack?.targetWaypointId ?? '',
     attackerId: attack?.attackerId ?? '',
     weaponId: attack?.weaponId ?? '',
-    profileId: attack?.sourceProfileId,
+    profileId: openedProfileId(attack),
     angleOffSide: savedRunIn?.offsetDirection,
     egressOverride: undefined,
     fuzeId: attack?.fuzeId ?? '',

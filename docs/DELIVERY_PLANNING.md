@@ -655,7 +655,10 @@ carries a figure:
   (`f5e.dive.rkt30`, `a4ec.dive.rkt30`); the Mirage's stay on its 30° dive.
 - A manual bomb card's release label leads with the gauge speed:
   `450 KIAS (480 KTAS)`. Every other delivery still prints true airspeed.
-- Attacks already saved keep the numbers they were saved with.
+- **An attack saved before 0.4.1** prints with the numbers it was saved with
+  until it is opened. Opened in the editor, a library dive takes the new
+  numbers, as any changed profile does; a customized one keeps its own, and a
+  rocket attack opens on the rocket profile with its old numbers.
 
 ### What it does not do
 

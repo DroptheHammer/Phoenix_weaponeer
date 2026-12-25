@@ -37,7 +37,9 @@ const fixture = fs.readFileSync(path.join(__dirname, '../test-data/nevada_SYNTHE
 // What the About dialog has to show. The version is package.json's. The entries are the data module's own, read from its source,
 // so a source added there is counted without this script changing (the web build has no elevation entry, which lives in a desktop-only file).
 const appVersion = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8')).version;
-const creditNames = [...fs.readFileSync(path.join(__dirname, '../src/components/about/credits.ts'), 'utf8').matchAll(/^\s+name: (?:'([^']*)'|"([^"]*)")/gm)].map((m) => m[1] ?? m[2]);
+const creditNames = [...fs.readFileSync(path.join(__dirname, '../src/components/about/credits.ts'), 'utf8').matchAll(/^\s+name: (?:'([^']*)'|"([^"]*)")/gm)].map((m) => m[1] ?? m[2])
+  // The sight tables' sources come from their own data file, as credits.ts takes them.
+  .concat(Object.values(JSON.parse(fs.readFileSync(path.join(__dirname, '../crates/core/data/sight_tables.json'), 'utf8')).sources).map((s) => s.title));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]);
