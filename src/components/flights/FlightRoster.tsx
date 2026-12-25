@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { JET_VARIANTS } from '../../lib/kneeboardExportPlan';
 import { useMissionStore } from '../../stores/missionStore';
 import { FlightMemberEditor } from './FlightMemberEditor';
 import { LoadoutEditor } from './LoadoutEditor';
@@ -141,7 +142,7 @@ export function FlightRoster({ aircraft, weapons }: FlightRosterProps) {
                         {member.pilotName && ` — ${member.pilotName}`}
                       </div>
                       <div className="text-xs text-gray-500 mt-0.5">
-                        {memberAircraft?.name || member.aircraftId}
+                        {JET_VARIANTS[member.aircraftId]?.find((v) => v.dcsType === member.dcsType)?.name ?? memberAircraft?.name ?? member.aircraftId}
                       </div>
                       <LoadoutLines loadout={member.loadout} weapons={weapons} />
                     </div>

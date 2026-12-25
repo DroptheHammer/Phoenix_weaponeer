@@ -4,6 +4,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { platform } from '@platform';
 import { Modal } from '../common/Modal';
 import { chooseKneeboardFolder, folderStillThere } from '../../lib/dcsExport';
+import { allFolderKinds, entriesToForget, folderNameNote, rememberedFolder, type FolderKind } from '../../lib/kneeboardExportPlan';
 import type { AircraftFolderInfo } from '../../lib/kneeboardExportPlan';
 import { SPLASH_SECONDS_DEFAULT, SPLASH_SECONDS_MAX, cleanSplashSeconds } from '../../lib/splash';
 
@@ -45,9 +46,9 @@ export function SettingsModal({ aircraft, onClose }: SettingsModalProps) {
   useEffect(() => {
     let cancelled = false;
     Promise.all(
-      Object.entries(kneeboardFolders).map(async ([id, folder]) => [id, await folderStillThere(folder)] as const),
+      Object.values(kneeboardFolders).map(async (folder) => [folder, await folderStillThere(folder)] as const),
     ).then((results) => {
-      if (!cancelled) setGone(new Set(results.filter(([, exists]) => !exists).map(([id]) => id)));
+      if (!cancelled) setGone(new Set(results.filter(([, exists]) => !exists).map(([folder]) => folder)));
     });
     return () => {
       cancelled = true;
@@ -66,13 +67,16 @@ export function SettingsModal({ aircraft, onClose }: SettingsModalProps) {
     }
   };
 
-  const choose = (ac: AircraftFolderInfo) =>
-    run(ac.id, async () => {
-      const picked = await chooseKneeboardFolder(ac.name, ac.kneeboard_path || ac.id, kneeboardFolders[ac.id]);
-      if (picked) await setKneeboardFolder(ac.id, picked);
+  const choose = (kind: FolderKind) =>
+    run(kind.key, async () => {
+      const picked = await chooseKneeboardFolder(kind.name, kind.folderHint, rememberedFolder(kneeboardFolders, kind));
+      if (picked) await setKneeboardFolder(kind.key, picked);
     });
 
-  const reset = (ac: AircraftFolderInfo) => run(ac.id, () => setKneeboardFolder(ac.id, null));
+  const reset = (kind: FolderKind) =>
+    run(kind.key, async () => {
+      for (const entry of entriesToForget(kneeboardFolders, kind)) await setKneeboardFolder(entry, null);
+    });
 
   return (
     <Modal title="Settings" onClose={onClose} widthClass="w-full max-w-3xl mx-4">
@@ -83,8 +87,8 @@ export function SettingsModal({ aircraft, onClose }: SettingsModalProps) {
           <div>
             <h3 className="font-medium text-dcs-accent">DCS kneeboard folders</h3>
             <p className="text-xs text-gray-400 mt-1">
-              Where <span className="text-gray-300">Export All to DCS Folder</span> puts each aircraft type's cards.
-              A type with no folder asks the first time you export it, then remembers your choice.
+              Where <span className="text-gray-300">Export All to DCS Folder</span> puts each aircraft's cards.
+              DCS keeps one folder per variant. An aircraft with no folder asks the first time you export it, then remembers your choice.
               Reset makes it ask again.
             </p>
           </div>
@@ -94,18 +98,21 @@ export function SettingsModal({ aircraft, onClose }: SettingsModalProps) {
           )}
 
           <div className="space-y-1">
-            {aircraft.map((ac) => {
-              const folder = kneeboardFolders[ac.id];
-              const busy = busyId === ac.id;
+            {allFolderKinds(aircraft).map((ac) => {
+              const folder = rememberedFolder(kneeboardFolders, ac);
+              const nameNote = folderNameNote(folder, ac);
+              const busy = busyId === ac.key;
               return (
-                <div key={ac.id} className="bg-dcs-dark rounded p-2 text-sm flex items-center gap-3">
+                <div key={ac.key} className="bg-dcs-dark rounded p-2 text-sm flex items-center gap-3">
                   <div className="w-44 shrink-0 font-medium truncate" title={ac.name}>{ac.name}</div>
                   <div className="flex-1 min-w-0 text-xs">
                     {folder ? (
                       <>
                         <div className="font-mono truncate text-gray-300" title={folder}>{folder}</div>
-                        {gone.has(ac.id) && (
+                        {gone.has(folder) ? (
                           <div className="text-amber-400">Folder not found — the next export will ask again</div>
+                        ) : (
+                          nameNote && <div className="text-amber-400">{nameNote}</div>
                         )}
                       </>
                     ) : (

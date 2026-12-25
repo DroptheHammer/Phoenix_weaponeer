@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { useMissionStore } from '../../stores/missionStore';
 import type { FlightMember, FlightRole } from '../../types';
+import { JET_VARIANTS } from '../../lib/kneeboardExportPlan';
 
 interface Aircraft {
   id: string;
@@ -50,6 +51,8 @@ export function FlightMemberEditor({
   const [aircraftId, setAircraftId] = useState(
     member?.aircraftId || (aircraft[0]?.id || '')
   );
+  const [dcsType, setDcsType] = useState(member?.dcsType);
+  const variants = JET_VARIANTS[aircraftId];
   const [pilotName, setPilotName] = useState(member?.pilotName || '');
 
   const availablePositions = ([1, 2, 3, 4] as (1 | 2 | 3 | 4)[]).filter(
@@ -75,6 +78,7 @@ export function FlightMemberEditor({
       position,
       role,
       aircraftId,
+      dcsType,
       loadout: member?.loadout || [],
       pilotName: pilotName.trim() || undefined,
     };
@@ -179,7 +183,10 @@ export function FlightMemberEditor({
               </label>
               <select
                 value={aircraftId}
-                onChange={(e) => setAircraftId(e.target.value)}
+                onChange={(e) => {
+                  setAircraftId(e.target.value);
+                  setDcsType(undefined); // another aircraft: the old variant means nothing
+                }}
                 className="w-full bg-gray-700 text-white p-2 rounded border border-gray-600"
                 style={{ colorScheme: 'dark' }}
               >
@@ -191,6 +198,25 @@ export function FlightMemberEditor({
                 ))}
               </select>
             </div>
+            {variants && (
+              <div className="mt-4">
+                <label className="block text-sm font-medium mb-1" htmlFor="jet-variant">Variant</label>
+                <select
+                  id="jet-variant"
+                  value={variants.some((v) => v.dcsType === dcsType) ? dcsType : variants[0].dcsType}
+                  onChange={(e) => setDcsType(e.target.value)}
+                  className="w-full bg-gray-700 text-white p-2 rounded border border-gray-600"
+                  style={{ colorScheme: 'dark' }}
+                >
+                  {variants.map((v) => (
+                    <option key={v.dcsType} value={v.dcsType}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-400 mt-1">Decides which DCS kneeboard folder this pilot's cards go to.</p>
+              </div>
+            )}
           </div>
 
           {/* Actions */}

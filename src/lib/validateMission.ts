@@ -106,6 +106,7 @@ export function validateMission(raw: unknown): MissionCheck {
     text(member, 'id', where);
     text(member, 'callsign', where);
     text(member, 'aircraftId', where);
+    if (member.dcsType !== undefined) text(member, 'dcsType', where);
     // The loadout is read without a guard (the editor opens with its length) and
     // its names are drawn in the roster, so a shared file gets no latitude here.
     if (!Array.isArray(member.loadout)) {

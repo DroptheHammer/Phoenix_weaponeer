@@ -5,6 +5,11 @@ export interface FlightMember {
   role: FlightRole;
 
   aircraftId: string; // Reference to Aircraft
+  /**
+   * The exact DCS type ("F-14BU"), from the import or the pilot editor. DCS names each jet's kneeboard
+   * folder by it. Absent on older saves and hand-made pilots, which take the aircraft's usual one.
+   */
+  dcsType?: string;
   loadout: LoadoutItem[];
 
   pilotName?: string; // Optional real name

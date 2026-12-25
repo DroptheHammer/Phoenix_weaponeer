@@ -3,7 +3,7 @@
     {
       "dcs_module_name": "F-16C_50",
       "id": "f16c",
-      "kneeboard_path": "F-16C",
+      "kneeboard_path": "F-16C_50",
       "max_g": 9.0,
       "max_speed_ktas": 1200.0,
       "name": "F-16C Viper",
@@ -13,7 +13,7 @@
     {
       "dcs_module_name": "FA-18C_hornet",
       "id": "f18c",
-      "kneeboard_path": "FA-18C",
+      "kneeboard_path": "FA-18C_hornet",
       "max_g": 7.5,
       "max_speed_ktas": 1034.0,
       "name": "F/A-18C Hornet",
@@ -23,7 +23,7 @@
     {
       "dcs_module_name": "A-10C_2",
       "id": "a10c",
-      "kneeboard_path": "A-10C",
+      "kneeboard_path": "A-10C_2",
       "max_g": 6.0,
       "max_speed_ktas": 380.0,
       "name": "A-10C II Warthog",
@@ -33,7 +33,7 @@
     {
       "dcs_module_name": "F-15ESE",
       "id": "f15e",
-      "kneeboard_path": "F-15E",
+      "kneeboard_path": "F-15ESE",
       "max_g": 9.0,
       "max_speed_ktas": 1434.0,
       "name": "F-15E Strike Eagle",

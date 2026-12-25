@@ -197,7 +197,7 @@ function formatAttackParams(attack: Attack, geo: RunInGeo): Record<string, strin
   return params;
 }
 
-function getProfileLabel(attack: Attack): string {
+export function getProfileLabel(attack: Attack): string {
   // Built from the library: say which profile, and what the jet is doing.
   if (attack.sourceProfileName) {
     const name = attack.sourceProfileName.toUpperCase();

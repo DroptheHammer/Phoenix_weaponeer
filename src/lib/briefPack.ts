@@ -1,9 +1,10 @@
-import { aircraftFolderInfo, claimFilename, type AircraftFolderInfo } from './kneeboardExportPlan';
+import { claimFilename } from './kneeboardExportPlan';
 import { zipStore, type ZipEntry } from './zip';
 
 /** One rendered card on its way into the pack. */
 export interface PackCard {
-  aircraftId: string;
+  /** The DCS kneeboard folder it belongs in (`FolderKind.folderHint`). */
+  folder: string;
   /** e.g. `Viper_1-1_TGT_5.png`; made unique within its folder here. */
   filename: string;
   png: Uint8Array;
@@ -22,7 +23,7 @@ export function briefPackFilename(missionName: string): string {
 
 const README = `Phoenix Weaponeer - brief pack
 
-Kneeboard/    Each aircraft type's cards, in a folder named the way DCS names it.
+Kneeboard/    Each aircraft's cards, in a folder named the way DCS names it.
               Copy the folders inside Kneeboard/ into
               Saved Games/DCS/Kneeboard/ (or Saved Games/DCS.openbeta/Kneeboard/)
               on the PC you fly on. Merge with the folders already there.
@@ -40,14 +41,13 @@ export function briefPackEntries(input: {
   /** The mission as it saves to a `.json` file. */
   missionJson: string;
   cards: PackCard[];
-  aircraft: AircraftFolderInfo[];
 }): ZipEntry[] {
   const encoder = new TextEncoder();
   const entries: ZipEntry[] = [];
   const takenByFolder = new Map<string, Set<string>>();
 
   for (const card of input.cards) {
-    const folder = safeName(aircraftFolderInfo(card.aircraftId, input.aircraft).folderHint, card.aircraftId);
+    const folder = safeName(card.folder, 'cards');
     const taken = takenByFolder.get(folder.toLowerCase()) ?? new Set<string>();
     takenByFolder.set(folder.toLowerCase(), taken);
     entries.push({ path: `Kneeboard/${folder}/${claimFilename(card.filename, taken)}`, data: card.png });

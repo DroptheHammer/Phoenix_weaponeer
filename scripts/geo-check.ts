@@ -121,7 +121,7 @@ import {
 import { DAY_THEME, NIGHT_THEME, NVG_THEME, CARD_LIGHTINGS, themeForLighting, themeColours, parseColour, type CardTheme } from '../src/lib/cardTheme';
 import { KEPT_FROM_DAY, CONTRAST_FLOOR, VISIONS, ruleFor, nightRule, nvgRule, contrastPairs, worstOf, ratio, type Family } from '../src/lib/cardContrast';
 import { buildKneeboardCard } from '../src/lib/buildKneeboardCard';
-import { groupAttacksByAircraft, aircraftFolderInfo, claimFilename } from '../src/lib/kneeboardExportPlan';
+import { groupAttacksByFolder, folderKind, allFolderKinds, rememberedFolder, entriesToForget, folderNameNote, claimFilename, JET_VARIANTS } from '../src/lib/kneeboardExportPlan';
 import { validateMission } from '../src/lib/validateMission';
 import { isThreatVisible, visibleMission, threatListView, importThreatView } from '../src/lib/threatVisibility';
 import { escapeHtml } from '../src/lib/html';
@@ -1631,18 +1631,48 @@ const exportMission = {
     { id: 'atk4', attackerId: 'gone' },
   ],
 } as never;
-const plan = groupAttacksByAircraft(exportMission);
+const plan = groupAttacksByFolder(exportMission, []);
 ok('export groups: one folder per aircraft type, in the order each first appears',
-   plan.groups.map((g) => g.aircraftId).join(',') === 'f16c,a10c', plan.groups.map((g) => g.aircraftId).join(','));
+   plan.groups.map((g) => g.kind.aircraftId).join(',') === 'f16c,a10c', plan.groups.map((g) => g.kind.key).join(','));
 ok('export groups: both Vipers\' cards go together, the Hog\'s on its own — not all into the first attack\'s folder',
    plan.groups[0].attacks.map((a) => a.id).join(',') === 'atk1,atk3' && plan.groups[1].attacks.map((a) => a.id).join(',') === 'atk2');
 ok('export groups: an attack whose pilot left the flight is set aside, not exported somewhere',
    plan.orphans.map((a) => a.id).join(',') === 'atk4');
 const dbAircraft = [{ id: 'av8b', name: 'AV-8B Harrier', kneeboard_path: 'AV8BNA' }];
 ok('folder hint comes from the database, not a hard-coded list (av8b → AV8BNA, not AV8B)',
-   aircraftFolderInfo('av8b', dbAircraft).folderHint === 'AV8BNA' && aircraftFolderInfo('av8b', dbAircraft).name === 'AV-8B Harrier');
+   folderKind('av8b', undefined, dbAircraft).folderHint === 'AV8BNA' && folderKind('av8b', undefined, dbAircraft).name === 'AV-8B Harrier');
 ok('an aircraft the database does not know still gets a name and a hint',
-   aircraftFolderInfo('mig21', dbAircraft).name === 'mig21' && aircraftFolderInfo('mig21', dbAircraft).folderHint === 'mig21');
+   folderKind('mig21', undefined, dbAircraft).name === 'mig21' && folderKind('mig21', undefined, dbAircraft).folderHint === 'mig21');
+
+// Issue 7: DCS keeps a kneeboard folder per variant.
+{
+  const real = (JSON.parse(readFileSync('crates/core/data/reference.json', 'utf8')) as { aircraft: { id: string; name: string; dcs_module_name: string; kneeboard_path: string }[] }).aircraft;
+  ok('kneeboard folders: every aircraft\'s folder is DCS\'s own type name (F-16C_50, not F-16C)',
+     real.every((a) => a.kneeboard_path === a.dcs_module_name), real.map((a) => a.kneeboard_path).join(','));
+  ok('kneeboard folders: a split aircraft\'s usual variant is the database\'s own',
+     Object.entries(JET_VARIANTS).every(([id, v]) => real.find((a) => a.id === id)?.kneeboard_path === v[0].dcsType));
+  const pilots = ['F-14BU', 'F-14A-95-GR', undefined, 'F-14B', 'F-14A-135-GR', 'F-14A-135-GR-Early'];
+  const cats = groupAttacksByFolder({
+    flightMembers: pilots.map((dcsType, i) => ({ id: `p${i}`, aircraftId: 'f14', dcsType })),
+    attacks: pilots.map((_, i) => ({ id: `a${i}`, attackerId: `p${i}` })),
+  } as never, real);
+  ok('kneeboard folders: each Tomcat variant gets its own; a pilot with no variant shares the B\'s',
+     cats.groups.map((g) => `${g.kind.folderHint}:${g.attacks.length}`).join(',') === 'F-14BU:1,F-14A-95-GR:1,F-14B:2,F-14A-135-GR:1,F-14A-135-GR-Early:1',
+     cats.groups.map((g) => `${g.kind.folderHint}:${g.attacks.length}`).join(','));
+  const b = folderKind('f14', 'F-14B', real), bu = folderKind('f14', 'F-14BU', real);
+  const oldB = { f14: 'C:\\Saved Games\\DCS\\Kneeboard\\F-14B' }, oldBU = { f14: '/dcs/Kneeboard/F-14BU' }, oldOther = { f14: '/cards/tomcat' };
+  ok('kneeboard folders: a folder chosen before 0.5.0 stays with the variant it is named after, and no other',
+     rememberedFolder(oldB, b) === oldB.f14 && rememberedFolder(oldB, bu) === undefined
+     && rememberedFolder(oldBU, bu) === oldBU.f14 && rememberedFolder(oldBU, b) === undefined
+     && rememberedFolder(oldOther, b) === oldOther.f14 && rememberedFolder(oldOther, bu) === undefined);
+  ok('kneeboard folders: a new choice wins over the old one, and Reset forgets both',
+     rememberedFolder({ ...oldB, 'F-14B': '/new/F-14B' }, b) === '/new/F-14B'
+     && entriesToForget({ ...oldB, 'F-14B': '/new/F-14B' }, b).join(',') === 'F-14B,f14' && entriesToForget(oldB, bu).length === 0);
+  const viper = folderKind('f16c', 'F-16C_50', real);
+  ok('kneeboard folders: a folder DCS would not read is pointed out, a right one is not',
+     folderNameNote('/dcs/Kneeboard/F-16C', viper)?.includes('F-16C_50') === true && folderNameNote('/dcs/Kneeboard/f-16c_50/', viper) === null && folderNameNote(undefined, viper) === null);
+  ok('kneeboard folders: Settings lists each folder once', new Set(allFolderKinds(real).map((k) => k.key)).size === allFolderKinds(real).length && allFolderKinds(real).length === real.length + 7);
+}
 
 const takenNames = new Set<string>();
 const claimed = ['Viper_1-1_TGT.png', 'Viper_1-1_TGT.png', 'viper_1-1_tgt.png', 'Viper_1-2_TGT.png'].map((n) => claimFilename(n, takenNames));
@@ -2734,30 +2764,26 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
      crc32(new TextEncoder().encode('123456789')) === 0xcbf43926);
 
   const png = (n: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, n]);
-  const aircraft = [
-    { id: 'f16c', name: 'F-16C', kneeboard_path: 'F-16C' },
-    { id: 'a10c', name: 'A-10C', kneeboard_path: 'A-10C' },
-  ];
   const cards = [
-    { aircraftId: 'f16c', filename: 'Viper_1-1_TGT_5.png', png: png(1) },
-    { aircraftId: 'a10c', filename: 'Hawg_1-1_TGT_5.png', png: png(2) },
-    { aircraftId: 'f16c', filename: 'viper_1-1_tgt_5.png', png: png(3) }, // same name, other case
+    { folder: 'F-16C_50', filename: 'Viper_1-1_TGT_5.png', png: png(1) },
+    { folder: 'A-10C_2', filename: 'Hawg_1-1_TGT_5.png', png: png(2) },
+    { folder: 'F-16C_50', filename: 'viper_1-1_tgt_5.png', png: png(3) }, // same name, other case
   ];
-  const entries = briefPackEntries({ missionName: 'Op: Red Flag!', missionJson: '{"a":1}', cards, aircraft });
+  const entries = briefPackEntries({ missionName: 'Op: Red Flag!', missionJson: '{"a":1}', cards });
   const paths = entries.map((e) => e.path);
   ok('brief pack: cards sit under Kneeboard/<DCS aircraft folder>/',
-     paths.includes('Kneeboard/F-16C/Viper_1-1_TGT_5.png') && paths.includes('Kneeboard/A-10C/Hawg_1-1_TGT_5.png'), paths.join(', '));
+     paths.includes('Kneeboard/F-16C_50/Viper_1-1_TGT_5.png') && paths.includes('Kneeboard/A-10C_2/Hawg_1-1_TGT_5.png'), paths.join(', '));
   ok('brief pack: two cards with one name in one folder both survive',
-     paths.includes('Kneeboard/F-16C/viper_1-1_tgt_5_2.png'), paths.join(', '));
+     paths.includes('Kneeboard/F-16C_50/viper_1-1_tgt_5_2.png'), paths.join(', '));
   ok('brief pack: the mission file and a README ride along, with a safe file name',
      paths.includes('Op_Red_Flag.json') && paths.includes('README.txt'), paths.join(', '));
   ok('brief pack: an aircraft type the database does not know still gets a folder',
-     briefPackEntries({ missionName: 'm', missionJson: '{}', aircraft: [], cards: [{ aircraftId: 'mod9', filename: 'a.png', png: png(1) }] })
+     briefPackEntries({ missionName: 'm', missionJson: '{}', cards: [{ folder: 'mod9', filename: 'a.png', png: png(1) }] })
        .some((e) => e.path === 'Kneeboard/mod9/a.png'));
   ok('brief pack: the file name is safe on every platform', briefPackFilename('Op: Red/Flag ') === 'Op_RedFlag_brief_pack.zip'
      && briefPackFilename('???') === 'mission_brief_pack.zip', briefPackFilename('Op: Red/Flag '));
 
-  const zip = briefPackZip({ missionName: 'Op', missionJson: '{"a":1}', cards, aircraft });
+  const zip = briefPackZip({ missionName: 'Op', missionJson: '{"a":1}', cards });
   ok('brief pack: the bytes start like a zip (the desktop command checks this)',
      zip[0] === 0x50 && zip[1] === 0x4b && zip[2] === 3 && zip[3] === 4);
 
@@ -2768,12 +2794,12 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
   writeFileSync(file, zip);
   try {
     const listing = execFileSync('unzip', ['-Z1', file], { encoding: 'utf8' }).split('\n').filter(Boolean).sort();
-    const zipped = briefPackEntries({ missionName: 'Op', missionJson: '{"a":1}', cards, aircraft }).map((e) => e.path).sort();
+    const zipped = briefPackEntries({ missionName: 'Op', missionJson: '{"a":1}', cards }).map((e) => e.path).sort();
     ok('brief pack: unzip lists exactly the files we put in', JSON.stringify(listing) === JSON.stringify(zipped), listing.join(', '));
     let tested = true;
     try { execFileSync('unzip', ['-tq', file], { stdio: 'pipe' }); } catch { tested = false; }
     ok('brief pack: unzip -t finds every file intact (CRCs and sizes)', tested);
-    const back = execFileSync('unzip', ['-p', file, 'Kneeboard/A-10C/Hawg_1-1_TGT_5.png']);
+    const back = execFileSync('unzip', ['-p', file, 'Kneeboard/A-10C_2/Hawg_1-1_TGT_5.png']);
     ok('brief pack: a card comes back byte for byte', back.length === 5 && back[4] === 2);
   } catch {
     haveUnzip = false;

@@ -7,7 +7,9 @@ import { CARD_LIGHTINGS, themeForLighting, type CardLighting } from '../../lib/c
 import { buildKneeboardCard, kneeboardFilename, type ThreatSystemInfo } from '../../lib/buildKneeboardCard';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { chooseKneeboardFolder, folderStillThere } from '../../lib/dcsExport';
-import { aircraftFolderInfo, claimFilename, groupAttacksByAircraft, type AircraftFolderInfo } from '../../lib/kneeboardExportPlan';
+import {
+  claimFilename, entriesToForget, folderNameNote, groupAttacksByFolder, rememberedFolder, type AircraftFolderInfo, type FolderKind,
+} from '../../lib/kneeboardExportPlan';
 import {
   renderKneeboardCard,
   renderKneeboardCardWithMap,
@@ -237,10 +239,10 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
     let anyErrors = false;
 
     try {
-      const { groups, orphans } = groupAttacksByAircraft(mission);
+      const { groups, orphans } = groupAttacksByFolder(mission, aircraft);
       for (const group of groups) {
-        const info = aircraftFolderInfo(group.aircraftId, aircraft);
-        let folder: string | undefined = kneeboardFolders[group.aircraftId];
+        const info = group.kind;
+        let folder = rememberedFolder(kneeboardFolders, info);
         if (!folder || !(await folderStillThere(folder))) {
           setExportMsg(`Choose the DCS kneeboard folder for ${info.name}…`);
           const picked = await chooseKneeboardFolder(info.name, info.folderHint, folder);
@@ -248,7 +250,7 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
             lines.push(`${info.name}: skipped — no folder chosen`);
             continue;
           }
-          await setKneeboardFolder(group.aircraftId, picked);
+          await setKneeboardFolder(info.key, picked);
           folder = picked;
         }
 
@@ -294,7 +296,7 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
     setExporting(true);
     setExportMsg(null);
     try {
-      const { groups, orphans } = groupAttacksByAircraft(mission);
+      const { groups, orphans } = groupAttacksByFolder(mission, aircraft);
       const cards: PackCard[] = [];
       const statuses: MapStatus[] = [];
       for (const group of groups) {
@@ -304,13 +306,13 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
           const { base64, status } = await renderForExport(card);
           statuses.push(status);
           cards.push({
-            aircraftId: group.aircraftId,
+            folder: group.kind.folderHint,
             filename: kneeboardFilename(card.header.callsign, card.header.targetName, card.header.targetSteerpoint),
             png: Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)),
           });
         }
       }
-      const zip = briefPackZip({ missionName: mission.name, missionJson: JSON.stringify(mission, null, 2), cards, aircraft });
+      const zip = briefPackZip({ missionName: mission.name, missionJson: JSON.stringify(mission, null, 2), cards });
       const saved = await platform.saveBriefPack(zip, briefPackFilename(mission.name));
       if (!saved) return; // user cancelled
       setExportMsg(
@@ -326,10 +328,14 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
   }, [mission, weapons, fuzeOptions, threatSystems, renderForExport, aircraft]);
 
   const resetFolder = useCallback(
-    (aircraftId: string) => {
-      setKneeboardFolder(aircraftId, null).catch((e) => setExportMsg(`Error: ${String(e)}`));
+    async (kind: FolderKind) => {
+      try {
+        for (const entry of entriesToForget(kneeboardFolders, kind)) await setKneeboardFolder(entry, null);
+      } catch (e) {
+        setExportMsg(`Error: ${String(e)}`);
+      }
     },
-    [setKneeboardFolder],
+    [kneeboardFolders, setKneeboardFolder],
   );
 
   if (!mission) {
@@ -442,27 +448,30 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
         </button>
         )}
 
-        {/* Where each aircraft type in this mission will export to */}
+        {/* Where each aircraft in this mission will export to */}
         {!platform.isWeb && (
         <div className="text-xs text-gray-400 space-y-1">
-          {groupAttacksByAircraft(mission).groups.map(({ aircraftId }) => {
-            const info = aircraftFolderInfo(aircraftId, aircraft);
-            const folder = kneeboardFolders[aircraftId];
+          {groupAttacksByFolder(mission, aircraft).groups.map(({ kind: info }) => {
+            const folder = rememberedFolder(kneeboardFolders, info);
+            const nameNote = folderNameNote(folder, info);
             return (
-              <div key={aircraftId} className="flex items-center gap-2">
+              <div key={info.key}>
+              <div className="flex items-center gap-2">
                 <span className="text-gray-300 shrink-0">{info.name}:</span>
                 <span className={`truncate ${folder ? 'font-mono' : 'text-gray-500'}`} title={folder}>
                   {folder ?? 'asks for its folder on first export'}
                 </span>
                 {folder && (
                   <button
-                    onClick={() => resetFolder(aircraftId)}
+                    onClick={() => resetFolder(info)}
                     disabled={exporting}
                     className="ml-auto shrink-0 text-dcs-accent hover:underline disabled:opacity-40"
                   >
                     Reset
                   </button>
                 )}
+              </div>
+              {nameNote && <div className="text-amber-400">{nameNote}</div>}
               </div>
             );
           })}
@@ -492,7 +501,7 @@ function DesktopKneeboardPreview({ weapons, fuzeOptions, threatSystems, aircraft
       ) : (
         <p className="text-xs text-gray-500">
           Cards saved as {KNEEBOARD_PIXEL_WIDTH}×{KNEEBOARD_PIXEL_HEIGHT} PNG: the DCS kneeboard shape at three
-          times the size, so the text stays sharp when DCS scales it up. Export to DCS asks once per aircraft type
+          times the size, so the text stays sharp when DCS scales it up. Export to DCS asks once per aircraft
           for its kneeboard folder (usually <code className="font-mono">Saved Games/DCS/Kneeboard/&lt;aircraft&gt;</code>),
           then remembers it.
         </p>
