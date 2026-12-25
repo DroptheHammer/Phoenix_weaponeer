@@ -37,7 +37,7 @@ interface AttackPreviewMapProps {
   waypoints: Waypoint[];
   /** Already filtered for author-hidden threats (`useVisibleMission`). */
   threats: ThreatInstance[];
-  threatSystems: { id: string; max_range_nm: number; name?: string; threat_type?: string }[];
+  threatSystems: { id: string; max_range_nm: number; name?: string; nato_designation?: string | null; threat_type?: string }[];
   flightMembers: FlightMember[];
   /** Drawn draggable while the IP is a custom point (on a phone: tap it, then Move). */
   customIp?: Coordinates;

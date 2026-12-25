@@ -151,7 +151,7 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
   /** What stands between the planner and Save, jet by jet, or what Save will do with a strike of one. */
   const saveNotes = jets.flatMap((j, i) => {
     const why = resolved[i] && saveBlocker(resolved[i]);
-    return why ? [strike ? `${callsignOf(j, i)}: ${why}` : why] : [];
+    return why ? [strike && !why.startsWith(callsignOf(j, i)) ? `${callsignOf(j, i)}: ${why}` : why] : [];
   });
   if (!saveNotes.length && strike && jets.length < 2) saveNotes.push('One jet only: it is saved as a single attack. Tick a second jet on the Group tab for a strike.');
 

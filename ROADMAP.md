@@ -8,7 +8,7 @@ kneeboard cards.
 decided. The detail behind every line is in `docs/SESSION_HISTORY.md`
 (newest-first). Finished plans and reviews are in `docs/archive/`.
 
-**Last updated:** 2026-11-15
+**Last updated:** 2026-12-25
 
 ---
 
@@ -208,6 +208,8 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
 - [ ] **3D playback on the phone.** The playback is in the desktop app only;
       the phone build leaves it out on purpose (its size, and no elevation
       data there).
+- [ ] **Cockpit view in the playback** (issue 4): a plain forward view, with no
+      cockpit drawn.
 - [ ] **Video export of a playback,** for a briefing.
 
 ### Far future (pinned, not scheduled)
@@ -223,6 +225,14 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
   `Other Items/card-themes/wcag/` on the main Mac.
 
 ### Output
+- [ ] **Kneeboard folders per F-14 variant** (issue 7). One folder serves every
+      Tomcat today (`F-14B`); DCS keeps one per variant (the A models, the B,
+      the B(U)). Check the exact folder names against the game or Heatblur's
+      documentation first.
+- [ ] **Ripple spacing** (issues 5 and 6, the main feature proposed for 0.5.0).
+      Number of bombs and milliseconds between them from speed, height and the
+      length to cover, drawn over the target and printed on the card. Needs its
+      own plan.
 - [ ] PDF export. Only if the squadron asks for it.
 
 ### Untested platforms
@@ -234,21 +244,10 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
 
 ## In progress
 
-- [ ] **0.4.0 "Polish and Playback"** (started 2026-11-14). The brief, the
-      user's decisions and each gate's outcome are in `docs/V040_PLAN.md`.
-      Not on `main` yet: the 3D strike playback is on branch
-      `v040-playback` (one jet over real terrain, seen by the user), the full
-      playback is being built stage by stage on `v040-playback-full`, and
-      the front page's data layer is on `v040-landing-data`. Rollback tag
-      `pre-0.4.0`.
-  - [ ] Design: the EFB draft is the base (2026-11-14); the user is adding
-        parts of the other drafts, and a second-round mockup is being drawn.
-        No UI is built until he agrees one.
-  - [x] Terrain look in the real app (2026-11-14).
-  - [ ] Icon and splash images from the user.
-  - [ ] Front page, summary and app shell in the EFB look.
-  - [ ] Full playback: every jet of a strike, follow cameras, the planner's
-        colours, delay handles with Apply, threat envelopes, frag.
+- [ ] **0.4.1: saving fixes and the sight figures** (started 2026-12-25).
+      Built, not released: the fixes for issue 4 (below, "Unreleased"). The
+      sight figures are merged with them on the branch `v041-sight` and wait
+      for the user's choice of which default dives move.
 - [ ] **Phone web app on a real Android phone.** The iPhone has been checked;
       an Android phone hasn't yet. In Chrome: Add to Home Screen, offline
       launch, the share sheet, screen wake lock, GPS for "Strike near me",
@@ -276,6 +275,21 @@ waypoint list on 2026-10-03).
 ---
 
 ## Shipped
+
+### Unreleased (for v0.4.1)
+- **A release exactly at a weapon's minimum saves** (issue 4). Heights are
+  compared in whole feet, as they are shown; before, a 500 ft laydown over a
+  target at 1,590.4 ft counted as 499.6 ft and Save stayed off. The editor
+  notes "at the minimum"; the card does not print it. Below it still blocks.
+- **The editor says why Save is off,** naming the jet. A strike with one jet
+  saves as a single attack.
+- **Flights carry the mission author's names** (LANCE 1), as FragOrders lists
+  them, and the DCS callsign (Uzi 1) only when the group's name says nothing.
+  Missions saved before keep their names.
+- **The flight filter finds "18" and "16"** by the aircraft's number.
+- **The attack editor's map shows each threat's site** and names the systems
+  whose range covers the target. Before, a big ring whose edge was off the
+  screen was only a pink tint.
 
 ### v0.4.0 — 2026-11-19
 - **3D strike playback** (desktop, 2026-11-14 to 2026-11-19). A strike flies
