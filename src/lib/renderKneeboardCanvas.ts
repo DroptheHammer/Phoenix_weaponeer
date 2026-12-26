@@ -187,6 +187,10 @@ function drawWeaponSection(ctx: CanvasRenderingContext2D, theme: CardTheme, card
     txt(ctx, `⚠ MIN SAFE ${w.minSafeAlt_ft.toLocaleString()}ft AGL`, KNEEBOARD_WIDTH - 10, y + 19, { size: 14, bold: true, family: SANS, color: theme.accent, align: 'right' });
   }
   y += LINE_H;
+  if (w.rippleLine) {
+    txt(ctx, w.rippleLine, 10, y + 15, { size: 14, family: MONO, maxW: KNEEBOARD_WIDTH - 20, color: theme.textPrimary });
+    y += STRIP_H;
+  }
   // Sanity-check failures: the numbers on this card contradict the weapon.
   for (const warning of w.warnings ?? []) {
     fillRect(ctx, 0, y, KNEEBOARD_WIDTH, STRIP_H, theme.accentLight);

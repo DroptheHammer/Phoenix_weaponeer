@@ -17,7 +17,12 @@ export interface Attack {
   fuzeId?: string;
   releaseQuantity: number;
   releaseMode: 'single' | 'pair' | 'ripple';
-  rippleInterval_ft?: number; // Spacing for ripple
+  // Ripple spacing, in whichever form the jet takes it (src/lib/ripple.ts)
+  rippleInterval_ft?: number;
+  rippleInterval_ms?: number;
+  ripplePairs?: boolean;
+  /** The string is centred on the target; otherwise the first bomb is on it. */
+  rippleCentred?: boolean;
 
   // Sequence
   sequenceNumber: number; // Order in attack flow

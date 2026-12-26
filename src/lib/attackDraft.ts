@@ -34,6 +34,10 @@ export interface AttackDraft {
   fuzeId: string;
   releaseQuantity: number;
   releaseMode: Attack['releaseMode'];
+  rippleInterval_ft?: number;
+  rippleInterval_ms?: number;
+  ripplePairs?: boolean;
+  rippleCentred?: boolean;
 
   // Where the run-in starts
   ipMode: IpChoiceMode;
@@ -101,6 +105,10 @@ export function draftFromAttack(attack: Attack | undefined, mission: Mission | n
     fuzeId: attack?.fuzeId ?? '',
     releaseQuantity: attack?.releaseQuantity ?? 1,
     releaseMode: attack?.releaseMode ?? 'single',
+    rippleInterval_ft: attack?.rippleInterval_ft,
+    rippleInterval_ms: attack?.rippleInterval_ms,
+    ripplePairs: attack?.ripplePairs,
+    rippleCentred: attack?.rippleCentred,
     ipMode: ip.mode,
     ipWaypointId: ip.ipWaypointId,
     customIp: ip.customIp,
@@ -254,6 +262,10 @@ export function draftAttackData(
     fuzeId: draft.fuzeId || undefined,
     releaseQuantity: draft.releaseQuantity,
     releaseMode: draft.releaseMode,
+    rippleInterval_ft: draft.rippleInterval_ft,
+    rippleInterval_ms: draft.rippleInterval_ms,
+    ripplePairs: draft.ripplePairs,
+    rippleCentred: draft.rippleCentred,
     sequenceNumber: original?.sequenceNumber ?? sequenceNumber,
     notes: original?.notes,
     sourceProfileId: base?.sourceProfileId ?? original?.sourceProfileId,

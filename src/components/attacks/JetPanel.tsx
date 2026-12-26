@@ -27,6 +27,8 @@ import { SIGHT_OWN_RANGE, type SightFigure } from '../../lib/sightSetting';
 import { targetCandidates, ipCandidates, waypointLabel } from '../../lib/waypointOptions';
 import { SliderField } from '../common/SliderField';
 import { IpPicker } from './IpPicker';
+import { RippleFields } from './RippleFields';
+import { rippleReleaseOf } from '../../lib/ripple';
 import { PopupCCIPForm } from './forms/PopupCCIPForm';
 import { DiveForm } from './forms/DiveForm';
 import { LevelForm } from './forms/LevelForm';
@@ -314,9 +316,13 @@ export function JetPanel({ draft, resolved, ctx, onChange, fuzeOptions, aircraft
               </div>
               <div>
                 <label className={label}>Quantity</label>
-                <input type="number" min="1" max="12" className={select} value={draft.releaseQuantity} onChange={(e) => onChange({ ...draft, releaseQuantity: parseInt(e.target.value) || 1 })} />
+                <input type="number" min="1" max="30" className={select} value={draft.releaseQuantity} onChange={(e) => onChange({ ...draft, releaseQuantity: parseInt(e.target.value) || 1 })} />
               </div>
             </div>
+
+            {draft.releaseMode === 'ripple' && !isFired(resolved.build.weaponClass) && (
+              <RippleFields draft={draft} aircraftId={attacker?.aircraftId} deliveryMode={resolved.build.attack?.deliveryMode} release={rippleReleaseOf(profile, target?.elevation_ft ?? 0)} onChange={onChange} />
+            )}
 
             {seat ? (
               <div className="text-xs text-gray-400">Run in from: the strike's IP — set on the Group tab for every jet.</div>

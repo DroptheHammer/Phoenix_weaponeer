@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMissionStore } from '../../stores/missionStore';
 import { useUiStore } from '../../stores/uiStore';
-import { AttackEditor } from './AttackEditor';
 import { strikeOf, strikeMembers } from '../../lib/strike';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { useVisibleMission } from '../../hooks/useVisibleMission';
@@ -10,6 +9,9 @@ import { useProfileStore } from '../../stores/profileStore';
 import { copyAttackTo } from '../../lib/copyAttack';
 import { InfoButton } from '../common/InfoButton';
 import { PlayStrikeButton } from '@playback';
+
+// On demand: the editor is only needed once an attack is opened, and the start-up bundle has a ceiling.
+const AttackEditor = lazy(() => import('./AttackEditor').then((m) => ({ default: m.AttackEditor })));
 import type { PlaybackSystemRow } from '../playback/types';
 import { PROFILE_LABELS } from '../../lib/profileLabels';
 import type { DbWeapon, FuzeOption, Attack, Strike } from '../../types';
@@ -208,6 +210,7 @@ export function AttackList({ weapons, fuzeOptions, aircraft, threatSystems, onAt
 
       {/* Attack Editor Modal */}
       {showEditor && (
+        <Suspense fallback={null}>
         <AttackEditor
           attack={editingAttack}
           startStrike={startStrike}
@@ -218,6 +221,7 @@ export function AttackList({ weapons, fuzeOptions, aircraft, threatSystems, onAt
           aircraft={aircraft}
           threatSystems={threatSystems}
         />
+        </Suspense>
       )}
     </div>
   );

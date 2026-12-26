@@ -98,6 +98,8 @@ export interface KneeboardWeaponSection {
   fuze: string;
   armingDelay?: string;
   releaseMode: string;
+  /** What a ripple covers on the ground. */
+  rippleLine?: string;
   /** A gun or rockets: the card names the weapon only — no count, release mode or fuze. */
   fired?: boolean;
   minSafeAlt_ft?: number;

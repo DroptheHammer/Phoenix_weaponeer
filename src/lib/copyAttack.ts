@@ -65,6 +65,10 @@ export function copyAttackTo(ctx: DraftContext, source: Attack, recipientId: str
       angleOffSide: base.angleOffSide,
       releaseQuantity: base.releaseQuantity,
       releaseMode: base.releaseMode,
+      rippleInterval_ft: base.rippleInterval_ft,
+      rippleInterval_ms: base.rippleInterval_ms,
+      ripplePairs: base.ripplePairs,
+      rippleCentred: base.rippleCentred,
       ...(weaponOk ? { weaponId: base.weaponId, fuzeId: base.fuzeId } : {}),
     };
     notes.push(`Rebuilt for the ${recipient.aircraftId.toUpperCase()}: its own profile and sight number.`);

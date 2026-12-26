@@ -1,4 +1,5 @@
 import type { KneeboardCard, KneeboardThreatItem, KneeboardDiagramData } from '../types/kneeboard.types';
+import { rippleCoverLine, rippleReleaseOf, rippleSummary } from './ripple';
 import type { Mission } from '../types/mission.types';
 import type { Attack } from '../types/attack.types';
 import type { DbWeapon, FuzeOption } from '../types/weapon.types';
@@ -427,9 +428,10 @@ export function buildKneeboardCard(
     .filter((c) => c.kind === undefined)
     .map((c) => c.text);
 
+  const ripple = fired ? undefined : rippleSummary(attack, attacker.aircraftId, rippleReleaseOf(attack.profile, targetWp.elevation_ft));
   const releaseMode =
     attack.releaseMode === 'ripple'
-      ? `Ripple (${attack.rippleInterval_ft ?? '?'}ft)`
+      ? ['Ripple', attack.ripplePairs ? 'pairs' : '', ripple?.setting ?? ''].filter(Boolean).join(' ')
       : attack.releaseMode.charAt(0).toUpperCase() + attack.releaseMode.slice(1);
 
   return {
@@ -487,6 +489,7 @@ export function buildKneeboardCard(
       quantity: attack.releaseQuantity,
       fuze: fuzeName,
       releaseMode,
+      rippleLine: ripple && rippleCoverLine(ripple, !!attack.rippleCentred),
       fired: fired || undefined,
       minSafeAlt_ft: minSafeAlt,
       warnings: checkWarnings.length ? checkWarnings : undefined,

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Circle, Polyline, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Circle, CircleMarker, Pane, Polyline, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import { divIcon, type Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Attack, Coordinates, ThreatInstance, Waypoint } from '../../types';
@@ -19,6 +19,7 @@ import { threatsOver } from '../../lib/threatsOver';
 import { CrosshairPick } from './CrosshairPick';
 import { ZoomTimerGuard } from './ZoomTimerGuard';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { rippleImpacts } from '../../lib/rippleSolve';
 
 /** One jet's attack as it would save right now. */
 export interface PreviewAttack {
@@ -160,6 +161,19 @@ export function AttackPreviewMap({
     [targetWaypoint, threats, threatSystems],
   );
 
+  // Every jet's string of bombs, redrawn as its timing changes.
+  const strings = useMemo(
+    () =>
+      previews.flatMap((p) => {
+        const target = waypoints.find((wp) => wp.id === p.attack.targetWaypointId);
+        const jet = flightMembers.find((fm) => fm.id === p.attack.attackerId);
+        const impacts = target && rippleImpacts(p.attack, jet?.aircraftId, p.ipAnchor, target);
+        return impacts ? [{ ...impacts, selected: p.selected, color: p.color ?? '#F97316' }] : [];
+      }),
+    [previews, waypoints, flightMembers],
+  );
+  const selectedString = strings.find((s) => s.selected);
+
   const fitPoints = useMemo(() => {
     if (!targetWaypoint) return waypoints.map((wp) => wp.coordinates);
     const picture = attack ? buildAttackPicture(attack, ipAnchor, targetWaypoint) : undefined;
@@ -183,7 +197,7 @@ export function AttackPreviewMap({
         className={`h-full w-full ${picking && !isPhone ? 'cursor-crosshair' : ''}`}
         zoomControl={false}
       >
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url={OSM_TILE_URL} maxZoom={15} />
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url={OSM_TILE_URL} maxZoom={19} />
         <ZoomControl position="bottomleft" />
         <ResizeWatcher />
         <FrameOnce fitKey={fitKey} points={fitPoints} />
@@ -239,6 +253,18 @@ export function AttackPreviewMap({
         {attack && targetWaypoint && (
           <AttackProfileOverlay attack={attack} ipAnchor={ipAnchor} targetWaypoint={targetWaypoint} isSelected isPlacementMode={busy} />
         )}
+        {/* Over the markers: the first bomb is on the target, under the TGT disc. */}
+        <Pane name="bombs" style={{ zIndex: 620, pointerEvents: 'none' }}>
+        {strings.map((s, i) => (
+          <Fragment key={`string-${i}`}>
+            <Polyline pane="bombs" positions={s.points.map(ll)} interactive={false} pathOptions={{ color: s.color, weight: 2, opacity: s.selected ? 0.9 : 0.6 }} />
+            {s.points.map((point, j) => (
+              <CircleMarker pane="bombs" key={j} center={ll(point)} radius={s.selected ? 5 : 3} interactive={false}
+                pathOptions={{ color: '#111827', weight: 1, fillColor: s.color, fillOpacity: 1 }} />
+            ))}
+          </Fragment>
+        ))}
+        </Pane>
         {customIp && (
           <CustomIpMarker
             position={customIp}
@@ -267,6 +293,18 @@ export function AttackPreviewMap({
       >
         ⟲ Re-frame
       </button>
+
+      {/* A string is a few hundred yards on a map framed in miles: one press to see it. */}
+      {selectedString && !busy && (
+        <button
+          type="button"
+          onClick={() => map?.fitBounds(selectedString.points.map(ll), { padding: [60, 60], maxZoom: 19 })}
+          className="absolute top-14 right-3 z-[1000] bg-dcs-navy/90 text-white text-sm px-3 py-1.5 rounded shadow hover:bg-dcs-blue"
+          title="Zoom in on where the bombs land"
+        >
+          Bombs: {(Math.round(selectedString.length_ft / 10) * 10).toLocaleString('en-US')} ft
+        </button>
+      )}
 
       {crosshair && (
         <CrosshairPick

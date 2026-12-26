@@ -144,6 +144,13 @@ export function validateMission(raw: unknown): MissionCheck {
       if (attack.profile.releasePoint != null) position(attack.profile.releasePoint, `${where} release point`);
     }
     if (attack.strikeId != null) text(attack, 'strikeId', where);
+    // These are printed on the card and worked with.
+    for (const key of ['rippleInterval_ft', 'rippleInterval_ms']) {
+      const v = attack[key];
+      if (v != null && !(typeof v === 'number' && Number.isFinite(v) && v > 0)) {
+        problems.push(`${where}: ${key} must be a number above zero (got ${show(v)})`);
+      }
+    }
     if (attack.totOffset_s != null && !(typeof attack.totOffset_s === 'number' && Number.isFinite(attack.totOffset_s))) {
       problems.push(`${where}: totOffset_s must be a number (got ${show(attack.totOffset_s)})`);
     }
