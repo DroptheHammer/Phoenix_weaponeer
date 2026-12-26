@@ -422,6 +422,8 @@ export function sceneSourceFrom(pb: StrikePlayback, timing: StrikeTiming, pathSt
   // the points the bomb has reached by a given time follow from the release and that step alone.
   const bombFlown = (jet: number, t_s: number): number => {
     const { release_s, impact_s } = timing.jets[jet];
+    const drops = pb.jets[jet].drops;
+    if (drops && !drops.some((d) => d.aimed)) return 0; // nothing is drawn for the aimed bomb
     if (!(t_s >= release_s)) return 0; // before the release, and a time that is not a number
     const points = bombs[jet].length / 3;
     if (t_s >= impact_s) return points;
