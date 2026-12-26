@@ -8,6 +8,7 @@
  * transitions below, and everything the editor shows comes from `resolveDraft`.
  */
 
+import { rippleDrops } from './ripple';
 import type { Attack, AttackProfile, Coordinates, DbWeapon, IpAnchorFields, Mission, Waypoint } from '../types';
 import type { DeliveryProfile } from '../types/profile.types';
 import { autoBuildAttack, inferIp, resolveIp } from './autoBuildAttack';
@@ -192,6 +193,9 @@ export function resolveDraft(draft: AttackDraft, ctx: DraftContext): ResolvedDra
         weaponClass: weapon ? weaponClassOf(weapon) : undefined,
         allowedClasses: build.profile?.weaponClasses,
         sourceProfileName: build.profile?.name,
+        ripple: weapon && !isFired(weaponClassOf(weapon))
+          ? rippleDrops({ ...draft, deliveryMode: build.attack?.deliveryMode }, mission.flightMembers.find((m) => m.id === draft.attackerId)?.aircraftId, profile, target?.elevation_ft ?? 0)
+          : undefined,
         directBearing_deg: build.directBearing,
         ipToTarget_nm: build.ipAnchor && target ? calculateDistance(build.ipAnchor.point, target.coordinates) : undefined,
       })

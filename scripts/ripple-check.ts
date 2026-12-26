@@ -2,6 +2,7 @@
 import {
   RIPPLE_CONTROLS, rippleControlOf, nearestSettable, ripplePulses, stickLengthFromInterval_ft, impactOffsets_ft, rippleDrops, stringSpan,
 } from '../src/lib/ripple';
+import { runAttackChecks } from '../src/lib/attackChecks';
 import { intervalForLength_ms } from '../src/lib/rippleSolve';
 
 let failed = 0;
@@ -55,5 +56,18 @@ const diveDrops = rippleDrops(f14, 'f14', { type: 'dive_ccip', releaseAltitude_f
 ok('Ripple: the dive drops span the same length as the card says, each falling less than it flew',
   Math.abs(diveDrops[5].impact_ft - stickLengthFromInterval_ft(dive, 6, 1080)) < 1e-6 && diveDrops[5].impact_dt_s < diveDrops[5].release_dt_s,
   `${diveDrops[5].impact_ft.toFixed(0)} ft, lands ${diveDrops[5].impact_dt_s.toFixed(2)} s after, released ${diveDrops[5].release_dt_s.toFixed(2)} s after`);
+
+// A long dive ripple leaves its later bombs low: warned, never an error.
+const warnAt = (release_ft: number, interval: number, count: number) => runAttackChecks({
+  profileType: 'dive_ccip',
+  profile: { type: 'dive_ccip', releaseAltitude_ft: release_ft, releaseSpeed_ktas: 450, diveAngle_deg: 45 } as never,
+  weapon: { id: 'x', name: 'Mk-82', category: 'bomb', frag_min_safe_alt_ft: 3000 } as never,
+  ripple: rippleDrops({ releaseMode: 'ripple', releaseQuantity: count, rippleInterval_ms: interval } as never, 'f14',
+    { type: 'dive_ccip', releaseAltitude_ft: release_ft, releaseSpeed_ktas: 450, diveAngle_deg: 45 } as never, 0),
+}).filter((c) => c.text.includes('ipple') || c.text.includes('Last bomb'));
+ok('Ripple: a dive ripple warns when its last bomb is below min safe, or past the ground; a short one does not',
+  warnAt(6500, 1120, 2).length === 0 && warnAt(6500, 1120, 8)[0]?.text === 'Last bomb leaves at about 2,300 ft AGL, below the 3,000 ft min safe'
+    && warnAt(6500, 1120, 12)[0]?.text.startsWith('Ripple runs into the ground') && [...warnAt(6500, 1120, 8), ...warnAt(6500, 1120, 12)].every((c) => c.level === 'warn'),
+  warnAt(6500, 1120, 8).map((c) => c.text).join() || 'none');
 
 if (failed) console.log(`${failed} ripple check(s) failed`);

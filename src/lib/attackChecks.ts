@@ -1,4 +1,5 @@
 import type { AttackProfile, LoftCCRPProfile } from '../types/attack.types';
+import type { RippleDrop } from './ripple';
 import type { DbWeapon } from '../types/weapon.types';
 import type { WeaponClass } from '../types/profile.types';
 import { WEAPON_CLASS_LABEL, weaponClassOf } from './weaponClass';
@@ -49,6 +50,8 @@ export interface AttackCheck {
 }
 
 export interface AttackCheckInput {
+  /** A ripple's releases (`rippleDrops`); left out for one bomb, or a gun or rocket pass. */
+  ripple?: RippleDrop[];
   profileType: string;
   profile: Partial<AttackProfile>;
   weapon?: DbWeapon | null;
@@ -218,6 +221,19 @@ function loftChecks(profile: Partial<AttackProfile>, ipToTarget_nm: number | und
   return checks;
 }
 
+/**
+ * A ripple in a dive is let go on the way down, so its later bombs leave below
+ * the release height the profile and the card give. A warning, never an error.
+ */
+function rippleChecks(drops: RippleDrop[] | undefined, weapon: DbWeapon | null | undefined, release_agl: number | undefined): AttackCheck[] {
+  const low = Math.min(...(drops ?? []).map((d) => d.height_ft ?? Infinity));
+  if (!isNum(low) || !isNum(release_agl) || !(low < release_agl - 1)) return [];
+  if (low <= 0) return [{ level: 'warn', text: 'Ripple runs into the ground: the dive reaches it before the last bomb leaves' }];
+  const floor = Math.max(weapon?.min_release_alt_ft ?? 0, weapon?.frag_min_safe_alt_ft ?? 0);
+  if (!(low < floor)) return [];
+  return [{ level: 'warn', text: `Last bomb leaves at about ${ft(Math.round(low / 100) * 100)} AGL, below the ${ft(floor)} min safe` }];
+}
+
 export function runAttackChecks(input: AttackCheckInput): AttackCheck[] {
   const { profile, weapon, targetElevation_ft, weaponClass, allowedClasses } = input;
   const checks: AttackCheck[] = [];
@@ -269,6 +285,7 @@ export function runAttackChecks(input: AttackCheckInput): AttackCheck[] {
   }
 
   if (profile.type === 'loft_ccrp') checks.push(...loftChecks(profile, input.ipToTarget_nm));
+  else checks.push(...rippleChecks(input.ripple, weapon, rp.alt_agl));
 
   if (!weapon) return checks;
 

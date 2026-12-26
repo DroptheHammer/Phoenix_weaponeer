@@ -1,6 +1,6 @@
 import type { KneeboardCard, KneeboardThreatItem, KneeboardDiagramData } from '../types/kneeboard.types';
 import { rippleImpacts } from './rippleSolve';
-import { rippleCoverLine, rippleReleaseOf, rippleSummary } from './ripple';
+import { rippleCoverLine, rippleReleaseOf, rippleDrops, rippleSummary } from './ripple';
 import type { Mission } from '../types/mission.types';
 import type { Attack } from '../types/attack.types';
 import type { DbWeapon, FuzeOption } from '../types/weapon.types';
@@ -422,6 +422,7 @@ export function buildKneeboardCard(
     weapon: weapon ?? null,
     targetElevation_ft: targetWp.elevation_ft,
     directBearing_deg: runIn.directBearing,
+    ripple: fired ? undefined : rippleDrops(attack, attacker.aircraftId, attack.profile, targetWp.elevation_ft),
     ipToTarget_nm: (() => {
       const anchor = attackIpAnchor(mission.waypoints, attack);
       return anchor ? distanceNm(anchor.point, targetWp.coordinates) : undefined;
