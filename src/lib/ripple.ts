@@ -156,7 +156,7 @@ export interface RippleDrop {
  * Every release of a ripple of two or more whose length is known. The aimed
  * bomb (offsets of zero) is the first one, or the middle of a centred string,
  * which with an even number is no bomb at all. A distance-spaced string is
- * timed as if level: spacing over ground speed.
+ * timed from the spacing and the ground speed.
  */
 export function rippleDrops(fields: RippleFields, aircraftId: string | undefined, profile: AttackProfile | undefined, targetElevation_ft: number): RippleDrop[] | undefined {
   const release = rippleReleaseOf(profile, targetElevation_ft);
@@ -180,9 +180,15 @@ export function rippleDrops(fields: RippleFields, aircraftId: string | undefined
     });
   } else {
     const gap_ft = summary.length_ft / (summary.pulses - 1);
-    // 1.69 ft/s per knot, as the planner's fall figures use.
-    const gap_s = gap_ft / (speed_ktas * 1.69);
-    drops = Array.from({ length: summary.pulses }, (_, i) => ({ release_ft: i * gap_ft, impact_ft: i * gap_ft, release_dt_s: i * gap_s, impact_dt_s: i * gap_s }));
+    // Spacing over ground speed; 1.69 ft/s per knot, as the planner's fall figures use.
+    const dive_rad = ((release?.dive_deg ?? 0) * Math.PI) / 180;
+    const gap_s = gap_ft / (speed_ktas * 1.69 * Math.cos(dive_rad));
+    // In a dive each later one leaves from lower down.
+    const sink = Math.tan(dive_rad);
+    drops = Array.from({ length: summary.pulses }, (_, i) => ({
+      release_ft: i * gap_ft, impact_ft: i * gap_ft, release_dt_s: i * gap_s, impact_dt_s: i * gap_s,
+      ...(sink > 0 && { height_ft: release!.height_ft - i * gap_ft * sink }),
+    }));
   }
   if (!fields.rippleCentred) return drops;
   const last = drops[drops.length - 1];

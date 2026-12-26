@@ -6,7 +6,7 @@
  * and the planner's own functions give the speeds, stated times and falls.
  */
 
-import type { Attack } from '../../types';
+import type { Attack, Coordinates } from '../../types';
 import type { AttackPicture } from '../../types/attackPicture.types';
 import { buildAttackPicture, buildSideProfile } from '../attackPicture';
 import { signedHeadingDelta } from '../attackGeometry';
@@ -24,6 +24,7 @@ import { estimatesOf } from './estimates';
 import { trackEvents } from './events';
 import { type FamilyFacts, familyFacts, familyOf } from './family';
 import { fragSpecOf } from './frag';
+import { holdAltitude, holdChain } from './hold';
 import { appendExtension, chainColumns, finishSamples, gridIndex, sGrid } from './resample';
 import { rippleDrops, stringSpan } from '../ripple';
 import { isFired } from '../weaponClass';
@@ -82,7 +83,7 @@ export function buildJetTrack(input: PlaybackJetInput, frame: LocalFrame, option
   const elev = input.target.elevation_ft ?? 0;
   const side = picture && family ? buildSideProfile(attack, elev) : undefined;
   if (!family || !picture || !side || side.segments.length === 0) return { skipped: skipReason(input), picture };
-  const chain = buildChain(picture);
+  let chain = buildChain(picture);
   const marks = anchorMarkers(chain, picture);
   const sRel = marks.s.REL;
   if (!chain.segs.length || sRel == null) return { skipped: 'The release point is not on the drawn path.', picture };
@@ -90,7 +91,23 @@ export function buildJetTrack(input: PlaybackJetInput, frame: LocalFrame, option
   const ipPoint = chain.vertices[0].p;
   const relSide = side.points.find((p) => p.kind === 'REL');
   const facts = familyFacts(input.attack, family, input.target, ipPoint, relSide?.alt_ft ?? 0);
-  const alt = buildAltitude(family, side, marks.s, chain, input.target.coordinates, facts.loftPlan);
+  let alt = buildAltitude(family, side, marks.s, chain, input.target.coordinates, facts.loftPlan);
+
+  const rippled = isFired(input.attack.weaponClass) ? undefined
+    : rippleDrops({ releaseQuantity: 1, releaseMode: 'single', ...input.attack }, input.aircraftId, input.attack.profile, elev);
+  const relPoint = pointAt(chain, sRel);
+  const hold_ft = rippled ? Math.max(0, rippled[rippled.length - 1].release_ft) : 0;
+  const hold_nm = hold_ft / 6076.12;
+  let move: ((p: Coordinates) => Coordinates) | undefined;
+  if (hold_nm > 0) {
+    const held = holdChain(chain, sRel, hold_nm, picture.attackHeading, relPoint);
+    const dive_deg = (input.attack.profile as { diveAngle_deg?: number }).diveAngle_deg ?? 0;
+    alt = holdAltitude(alt, sRel, hold_nm, family === 'level' || family === 'loft' ? 0 : hold_ft * Math.tan((dive_deg * Math.PI) / 180));
+    chain = held.chain;
+    move = held.move;
+    if (marks.s.ROLLOUT != null) marks.s.ROLLOUT += hold_nm;
+    marks.s.END = chain.length_nm;
+  }
 
   // Anchors: the markers, plus the side points placed by range (the pop-up apex, a legacy dive's AP).
   const anchorS: Partial<Record<AnchorKind, number>> = { ...marks.s };
@@ -106,21 +123,19 @@ export function buildJetTrack(input: PlaybackJetInput, frame: LocalFrame, option
   const indexOf = (k: AnchorKind) => (anchorS[k] != null ? gridIndex(grid, anchorS[k]!) : undefined);
   const h = grid.map((s) => alt.at(s));
   const stated = statedSpans(facts, alt, indexOf);
-  const { tau, tas } = integrateTau({ s: grid, h, sRel, ingress_kt: facts.ingress_kt, egress_kt: facts.egress_kt, pull: alt.pull, stated });
+  const { tau, tas } = integrateTau({ s: grid, h, sRel: sRel + hold_nm, ingress_kt: facts.ingress_kt, egress_kt: facts.egress_kt, pull: alt.pull, stated });
 
   const releaseTau_s = tau[indexOf('REL')!];
   const egressEndTau_s = tau[tau.length - 1];
-  const bomb = buildBomb(facts, pointAt(chain, sRel), input.target, frame);
+  const bomb = buildBomb(facts, relPoint, input.target, frame);
   const impactTau_s = releaseTau_s + bomb.fall_s;
-  const rippled = isFired(input.attack.weaponClass) ? undefined
-    : rippleDrops({ releaseQuantity: 1, releaseMode: 'single', ...input.attack }, input.aircraftId, input.attack.profile, elev);
-  const drops = rippled && buildDrops(facts, pointAt(chain, sRel), input.target, frame, picture.attackHeading, rippled, bomb);
+  const drops = rippled && buildDrops(facts, relPoint, input.target, frame, picture.attackHeading, rippled, bomb);
   const frag = fragSpecOf(input.weapon);
   const hideTau_s = Math.max(egressEndTau_s, impactTau_s + stringSpan(rippled).tail_s + (frag?.clear_s ?? 0)) + options.tail_s;
 
   const cols = chainColumns(chain, grid, h, tau, tas);
   const egressLeg = picture.lines.find((l) => l.style === 'egressLeg');
-  if (egressLeg && egressLeg.points.length === 2) appendExtension(cols, egressLeg.points[0], egressLeg.points[1], facts.egress_kt, hideTau_s);
+  if (egressLeg && egressLeg.points.length === 2) appendExtension(cols, move ? move(egressLeg.points[0]) : egressLeg.points[0], move ? move(egressLeg.points[1]) : egressLeg.points[1], facts.egress_kt, hideTau_s);
   const samples = finishSamples(cols, frame, elev);
 
   const anchors: Partial<Record<AnchorKind, Anchor>> = {};

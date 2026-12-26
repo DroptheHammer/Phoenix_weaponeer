@@ -6331,9 +6331,22 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
       const one = make(ra), six = make(string), mid = make(spread);
       const drops = six.jets[0].drops ?? [];
       const along_ft = drops.map((d) => Math.hypot(d.bomb.e_m[d.bomb.n - 1] - six.jets[0].bomb.e_m[six.jets[0].bomb.n - 1], d.bomb.n_m[d.bomb.n - 1] - six.jets[0].bomb.n_m[six.jets[0].bomb.n - 1]) / FT_TO_M);
+      const diveOf = (a: Attack) => (a.profile as { diveAngle_deg?: number }).diveAngle_deg ?? 0;
+      // The jet flies the string out: it is over each release point, on the attack line, as that bomb leaves.
+      const jet = six.jets[0];
+      const miss = (six.jets[0].drops ?? []).map((d) => {
+        const tau = jet.releaseTau_s + d.release_dt_s;
+        const k = Array.from(jet.samples.tau_s).findIndex((t) => t >= tau - 1e-9);
+        const f = k > 0 ? (tau - jet.samples.tau_s[k - 1]) / (jet.samples.tau_s[k] - jet.samples.tau_s[k - 1]) : 0;
+        const mix = (col: Float64Array) => col[Math.max(k - 1, 0)] + (col[k] - col[Math.max(k - 1, 0)]) * f;
+        return Math.hypot(mix(jet.samples.e_m) - d.bomb.e_m[0], mix(jet.samples.n_m) - d.bomb.n_m[0], mix(jet.samples.up_m) - d.bomb.up_m[0]) / FT_TO_M;
+      });
+      ok('playback ripple: each bomb leaves from where the jet is, and a single bomb\'s path is unchanged',
+         miss.every((ft) => ft < 120) && six.jets[0].egressEndTau_s > one.jets[0].egressEndTau_s,
+         `jet to bomb at release, ft: ${miss.map((ft) => Math.round(ft)).join()}`);
       ok('playback ripple: six bombs, the first the aimed one, landing 1,000 ft and spacing over ground speed apart; a single bomb has no drops',
          drops.length === 6 && !one.jets[0].drops && drops[0].aimed && along_ft.every((ft, i) => Math.abs(ft - 1000 * i) < 3)
-           && drops.every((d, i) => Math.abs(d.impact_dt_s - (1000 * i) / (six.jets[0].cardSpeed_kt! * 1.69)) < 1e-9),
+           && drops.every((d, i) => Math.abs(d.impact_dt_s - (1000 * i) / (six.jets[0].cardSpeed_kt! * 1.69 * Math.cos((diveOf(string) * Math.PI) / 180))) < 1e-9),
          JSON.stringify(drops.map((d, i) => [Math.round(along_ft[i]), Number(d.impact_dt_s.toFixed(2))])));
       // The warnings and the slider's zones are read off the same bursts, for every bomb.
       const delays = Array.from({ length: 241 }, (_, i) => (i - 120) / 2 + 0.13);
