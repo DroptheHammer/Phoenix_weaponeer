@@ -243,56 +243,42 @@ anything older than the notes below. Durable lessons and decisions live in
 the memory system (`~/.claude/projects/-Users-<user>-Projects-Phoenix-Weaponeer/memory/MEMORY.md`),
 not here — this section is a snapshot for resuming work, not a journal.
 
-**Last session:** 2026-12-25 UTC (Opus 5.6 on the main Mac). **v0.4.1
-released and published, marked Latest** (2026-12-25T03:00Z):
-https://github.com/DroptheHammer/Phoenix_weaponeer/releases/tag/v0.4.1.
-It carries the fixes for issue 4 (saving at a weapon's minimum, one-jet
-strikes, why Save is off, the author's flight names, the flight filter, the
-editor map's threat sites) and the manual sight figures from the jets' own
-DCS kneeboard tables, with six default dives moved onto those tables (the
-user's yes to all six, 2026-12-25). How it works: `docs/DELIVERY_PLANNING.md`,
-"Manual sight".
-- Gates: geo-check 1,452/0, core 161, desktop 40 + 2 ignored, both builds;
-  `shell-shots` 128, `playback-shots` all passed, the `web-smoke` scripts
-  clean at desktop and phone size; privacy scan clean, every commit UTC.
-- Version bump `6b6bfcd`, tag `v0.4.1`. Release CI run **51709092868**: the
-  macOS job was first cancelled because GitHub had no free Mac machine; a
-  re-run of that job alone (`gh run rerun <id> --failed`, no re-tag) went
-  green. All seven installers attached. None has been installed by hand.
-- Web app (GitHub Pages) publish run **51713502951**: green, live 03:02 UTC.
-- GitHub issues: 6 closed as a duplicate of 5; 4 has a comment on what was
-  fixed and stays open for its playback suggestion (a cockpit view).
-- The pinned card drawings are built on the 0.4.0 numbers
-  (`scripts/before-0.4.1.ts`), so their hashes did not change.
+**Last session:** 2026-12-26 UTC (Sonnet 5.6 and Opus 5.6 on the main Mac).
+**v0.5.0 is built and sits as a DRAFT release, NOT published:** publishing
+waits for the user's yes. Ripple spacing (issues 5 and 6) and a kneeboard
+folder per DCS variant (issue 7). How ripple works: `docs/RIPPLE_PLAN.md`.
+- Gates: geo-check, core 161, desktop 40 + 2 ignored, both builds;
+  `shell-shots` 128, `playback-shots` all passed.
+- `web-smoke-cards` and `web-smoke-strike` fail waiting for a download, and
+  fail the same way on 0.4.1: the test browser, not the app. To look at later.
+- Version bump on `main`, tag `v0.5.0`. Release CI run **51923312078** green,
+  all seven installers attached to the draft, notes written. None installed by
+  hand. Web build on `main` run **51923308667** green (not yet published).
+- The user skipped the in-DCS ripple measurement.
 
 ### Next
 
-1. **Issue 7: kneeboard folders for each aircraft variant** (the F-14s
-   first).
-2. **Issue 5: ripple spacing on the target**, suggested as 0.5.0's main
-   feature; the user has not decided. It needs a plan of its own.
-3. Small: the Kneeboards panel's attack list says "DIVE CCIP" for a manual
-   dive (the card itself says MAN). On the roadmap.
+1. **Publish v0.5.0 when the user says so** (checklist steps 9 to 11), then ask
+   before commenting on or closing issues 5, 6 and 7.
+2. Ripple leftovers (roadmap): Mirage F1, MULT releases, card and planner map
+   drawing the egress from the last release.
+3. The cockpit view in the playback (issue 4).
+4. Small: the Kneeboards panel's attack list saying "DIVE CCIP" for a manual
+   dive (check: 0.5.0 changed that list's names).
 
 ### Also open
 
 - **Old branches on GitHub, no longer needed:** `v040-shell`,
-  `v040-playback-full`, `v040-playback`, `v040-landing-data`, `v040-sight`
-  (merged in 0.4.1). Ask before
-  deleting a remote branch. The rollback tag `pre-0.4.0` stays.
-- **Questions for the user that 0.4.0 did not need, one at a time:** how to
-  credit the pop-up model's source in About (and whether the A-4E-C mod and
-  the modules' own manuals belong there); the audit of real-world manuals
-  already named in docs and data notes (memory
-  `project-no-restricted-military-sources`); a small table of weapon
-  numbers that would change (a release floor and a speed warning).
-- **The icon on Windows and Linux is the navy square.** A see-through
-  emblem needs the same phoenix on a plain white background from him
-  (`docs/ARTWORK.md`).
-- From before 0.4.0: the 0.3.3 loadout screens on the iPhone (ask only if
-  the user has the phone); the CLI loadouts have never been looked at on
-  screen; a real Android phone check (`docs/MOBILE_WEB_PLAN.md`);
-  `docs/BUILD_SESSIONS_PLAN.md` is finished and can move to `docs/archive/`.
+  `v040-playback-full`, `v040-playback`, `v040-landing-data`, `v040-sight`,
+  `v050`. Ask before deleting a remote branch. The rollback tag `pre-0.4.0`
+  stays.
+- **Questions for the user, one at a time:** how to credit the pop-up model's
+  source in About; the audit of real-world manuals already named in docs (memory
+  `project-no-restricted-military-sources`); a small table of weapon numbers
+  that would change.
+- **The icon on Windows and Linux is the navy square.**
+- The 0.3.3 loadout screens on the iPhone; the CLI loadouts on screen; a real
+  Android phone check.
 
 ### START OF NEXT SESSION
 

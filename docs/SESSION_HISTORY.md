@@ -2,6 +2,59 @@
 
 Full session-by-session pickup notes for the DCS Attack Planner, archived here so `CLAUDE.md` stays short. Sessions are newest-first. `CLAUDE.md`'s own "Session Pickup Notes" section should hold only the current/latest session — when a session ends, move the outgoing notes here (prepend, since this file is newest-first) rather than letting them pile up in CLAUDE.md. Durable lessons and decisions that should shape future sessions regardless of when they happened belong in the memory system, not just here — check `~/.claude/projects/-Users-<user>-Projects-Phoenix-Weaponeer/memory/MEMORY.md` before assuming something here is the only record of it.
 
+**Session:** 2026-12-25 UTC (Opus 5.6 on the main Mac). **v0.4.1
+released and published, marked Latest** (2026-12-25T03:00Z):
+https://github.com/DroptheHammer/Phoenix_weaponeer/releases/tag/v0.4.1.
+It carries the fixes for issue 4 (saving at a weapon's minimum, one-jet
+strikes, why Save is off, the author's flight names, the flight filter, the
+editor map's threat sites) and the manual sight figures from the jets' own
+DCS kneeboard tables, with six default dives moved onto those tables (the
+user's yes to all six, 2026-12-25). How it works: `docs/DELIVERY_PLANNING.md`,
+"Manual sight".
+- Gates: geo-check 1,452/0, core 161, desktop 40 + 2 ignored, both builds;
+  `shell-shots` 128, `playback-shots` all passed, the `web-smoke` scripts
+  clean at desktop and phone size; privacy scan clean, every commit UTC.
+- Version bump `6b6bfcd`, tag `v0.4.1`. Release CI run **51709092868**: the
+  macOS job was first cancelled because GitHub had no free Mac machine; a
+  re-run of that job alone (`gh run rerun <id> --failed`, no re-tag) went
+  green. All seven installers attached. None has been installed by hand.
+- Web app (GitHub Pages) publish run **51713502951**: green, live 03:02 UTC.
+- GitHub issues: 6 closed as a duplicate of 5; 4 has a comment on what was
+  fixed and stays open for its playback suggestion (a cockpit view).
+- The pinned card drawings are built on the 0.4.0 numbers
+  (`scripts/before-0.4.1.ts`), so their hashes did not change.
+
+### Next
+
+1. **Issue 7: kneeboard folders for each aircraft variant** (the F-14s
+   first).
+2. **Issue 5: ripple spacing on the target**, suggested as 0.5.0's main
+   feature; the user has not decided. It needs a plan of its own.
+3. Small: the Kneeboards panel's attack list says "DIVE CCIP" for a manual
+   dive (the card itself says MAN). On the roadmap.
+
+### Also open
+
+- **Old branches on GitHub, no longer needed:** `v040-shell`,
+  `v040-playback-full`, `v040-playback`, `v040-landing-data`, `v040-sight`
+  (merged in 0.4.1). Ask before
+  deleting a remote branch. The rollback tag `pre-0.4.0` stays.
+- **Questions for the user that 0.4.0 did not need, one at a time:** how to
+  credit the pop-up model's source in About (and whether the A-4E-C mod and
+  the modules' own manuals belong there); the audit of real-world manuals
+  already named in docs and data notes (memory
+  `project-no-restricted-military-sources`); a small table of weapon
+  numbers that would change (a release floor and a speed warning).
+- **The icon on Windows and Linux is the navy square.** A see-through
+  emblem needs the same phoenix on a plain white background from him
+  (`docs/ARTWORK.md`).
+- From before 0.4.0: the 0.3.3 loadout screens on the iPhone (ask only if
+  the user has the phone); the CLI loadouts have never been looked at on
+  screen; a real Android phone check (`docs/MOBILE_WEB_PLAN.md`);
+  `docs/BUILD_SESSIONS_PLAN.md` is finished and can move to `docs/archive/`.
+
+---
+
 **Session:** 2026-11-19 UTC (Fable 5.2 on the main Mac). **v0.4.0
 "Polish and Playback" released and published, marked Latest**
 (2026-11-19T20:50Z):
