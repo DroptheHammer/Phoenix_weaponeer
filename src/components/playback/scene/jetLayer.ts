@@ -372,6 +372,9 @@ export function createJetLayer(o: { source: SceneSource; jet: number; parent: Ob
   const traceLine = new LineSegments2(trace.geom, traceMat);
   traceLine.renderOrder = ORDER.trace;
   traceLine.frustumCulled = false;
+  // A ripple draws no line: its other bombs have none, so the aimed one's would set it apart.
+  const rippled = src.stringBombs(jet).length > 0;
+  traceLine.visible = !rippled;
 
   // ── The bomb, while it falls: the planner's bomb-line red (a darker seat colour on the other jets).
   const bombMat = bag.add(new MeshBasicMaterial({ color: bombRed.clone(), fog: false, toneMapped: false }));
@@ -475,7 +478,7 @@ export function createJetLayer(o: { source: SceneSource; jet: number; parent: Ob
     // bomb still falling past a wingman's release point would otherwise read as the wingman's own line
     // running ahead of a bomb not yet dropped. The line is still laid every time, so it is right the
     // moment the jet comes into the code.
-    traceLine.visible = on;
+    traceLine.visible = on && !rippled;
     lookOf(path, on ? PATH_PX : PATH_OTHER_PX, on ? PATH_CASING_PX : 0, on ? { casing: ORDER.pathCasing, line: ORDER.path } : { casing: ORDER.pathCasing, line: ORDER.otherPath });
     lookOf(trail, on ? TRAIL_PX : TRAIL_OTHER_PX, on ? TRAIL_CASING_PX : TRAIL_OTHER_CASING_PX,
       on ? { casing: ORDER.trailCasing, line: ORDER.trail } : { casing: ORDER.otherTrailCasing, line: ORDER.otherTrail });
