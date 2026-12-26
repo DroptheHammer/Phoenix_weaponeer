@@ -138,3 +138,59 @@ export function rippleCoverLine(summary: RippleSummary, centred: boolean): strin
   const length = (Math.round(summary.length_ft / 10) * 10).toLocaleString('en-US');
   return `Ripple covers ${length} ft, ${centred ? 'centred on the target' : 'first bomb on the target'}`;
 }
+
+/** One release of a string: where and when it leaves and lands, along the attack heading. */
+export interface RippleDrop {
+  /** Feet past the aimed bomb's release point. */
+  release_ft: number;
+  /** Feet past the target. */
+  impact_ft: number;
+  /** Seconds after the aimed bomb's release, and after its impact (the time over target). */
+  release_dt_s: number;
+  impact_dt_s: number;
+  /** Height above the target this one leaves from, when its own fall was worked out (time-spaced, not a loft). */
+  height_ft?: number;
+}
+
+/**
+ * Every release of a ripple of two or more whose length is known. The aimed
+ * bomb (offsets of zero) is the first one, or the middle of a centred string,
+ * which with an even number is no bomb at all. A distance-spaced string is
+ * timed as if level: spacing over ground speed.
+ */
+export function rippleDrops(fields: RippleFields, aircraftId: string | undefined, profile: AttackProfile | undefined, targetElevation_ft: number): RippleDrop[] | undefined {
+  const release = rippleReleaseOf(profile, targetElevation_ft);
+  const summary = rippleSummary(fields, aircraftId, release);
+  const speed_ktas = (profile as { releaseSpeed_ktas?: number } | undefined)?.releaseSpeed_ktas;
+  if (summary?.length_ft == null || summary.pulses < 2 || !speed_ktas) return undefined;
+  const control = rippleControlOf(aircraftId, fields.deliveryMode)!;
+  let drops: RippleDrop[];
+  if (control.unit === 'ms' && release) {
+    const interval_s = nearestSettable(control, fields.rippleInterval_ms!) / 1000;
+    const first = bombFallVacuum(release.height_ft, release.speed_ktas, release.dive_deg);
+    drops = Array.from({ length: summary.pulses }, (_, i) => {
+      const after_s = i * interval_s;
+      const height_ft = release.height_ft - first.vy0_fps * after_s;
+      const fall = bombFallVacuum(height_ft, release.speed_ktas, release.dive_deg);
+      const release_ft = first.vx_fps * after_s;
+      return {
+        release_ft, impact_ft: release_ft + fall.range_ft - first.range_ft,
+        release_dt_s: after_s, impact_dt_s: after_s + fall.time_s - first.time_s, height_ft,
+      };
+    });
+  } else {
+    const gap_ft = summary.length_ft / (summary.pulses - 1);
+    // 1.69 ft/s per knot, as the planner's fall figures use.
+    const gap_s = gap_ft / (speed_ktas * 1.69);
+    drops = Array.from({ length: summary.pulses }, (_, i) => ({ release_ft: i * gap_ft, impact_ft: i * gap_ft, release_dt_s: i * gap_s, impact_dt_s: i * gap_s }));
+  }
+  if (!fields.rippleCentred) return drops;
+  const last = drops[drops.length - 1];
+  const ft = last.impact_ft / 2, s = last.impact_dt_s / 2;
+  return drops.map((d) => ({ ...d, release_ft: d.release_ft - ft, impact_ft: d.impact_ft - ft, release_dt_s: d.release_dt_s - s, impact_dt_s: d.impact_dt_s - s }));
+}
+
+/** How long before the time over target a string's first bomb lands, and how long after it its last. Zeros for no string. */
+export function stringSpan(drops: Pick<RippleDrop, 'impact_dt_s'>[] | undefined): { head_s: number; tail_s: number } {
+  return drops ? { head_s: Math.max(0, -drops[0].impact_dt_s), tail_s: Math.max(0, drops[drops.length - 1].impact_dt_s) } : { head_s: 0, tail_s: 0 };
+}

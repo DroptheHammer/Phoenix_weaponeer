@@ -6320,6 +6320,40 @@ ok('validateMission: fixing the lighting is done on a copy, never on the file th
          conflictsMatch(pb, ej, t, order.map(([a]) => a.id)) && t.conflicts.length === 1 && t.conflicts[0].frag_s === frag && t.conflicts[0].firstIndex === 0 && t.conflicts[0].gap_s === 0,
          JSON.stringify(t.conflicts.map((c) => [c.first, c.second, c.gap_s, c.frag_s])));
     }
+    // Ripple in playback: every bomb is its own fall and burst. Two Mk-82 pop-ups, #1 with 6 bombs 1,000 ft apart.
+    {
+      const [ra, rb] = strikeMembers(pop2, 'pop2');
+      const string = { ...ra, releaseMode: 'ripple', releaseQuantity: 6, rippleInterval_ft: 1000 } as Attack;
+      const spread = { ...string, rippleCentred: true } as Attack;
+      // A test radius far past a real Mk-82's, so that jets at release height are caught at all.
+      const wide = { ...refWeapon('mk82'), blast_radius_ft: 6000 } as DbWeapon;
+      const make = (first: Attack) => buildStrikePlayback({ name: 'rp', jets: [{ ...jetInput(pop2, first, wide, '#1', 0), aircraftId: 'f16c' }, jetInput(pop2, rb, wide, '#2', 20)] });
+      const one = make(ra), six = make(string), mid = make(spread);
+      const drops = six.jets[0].drops ?? [];
+      const along_ft = drops.map((d) => Math.hypot(d.bomb.e_m[d.bomb.n - 1] - six.jets[0].bomb.e_m[six.jets[0].bomb.n - 1], d.bomb.n_m[d.bomb.n - 1] - six.jets[0].bomb.n_m[six.jets[0].bomb.n - 1]) / FT_TO_M);
+      ok('playback ripple: six bombs, the first the aimed one, landing 1,000 ft and spacing over ground speed apart; a single bomb has no drops',
+         drops.length === 6 && !one.jets[0].drops && drops[0].aimed && along_ft.every((ft, i) => Math.abs(ft - 1000 * i) < 3)
+           && drops.every((d, i) => Math.abs(d.impact_dt_s - (1000 * i) / (six.jets[0].cardSpeed_kt! * 1.69)) < 1e-9),
+         JSON.stringify(drops.map((d, i) => [Math.round(along_ft[i]), Number(d.impact_dt_s.toFixed(2))])));
+      // The warnings and the slider's zones are read off the same bursts, for every bomb.
+      const delays = Array.from({ length: 241 }, (_, i) => (i - 120) / 2 + 0.13);
+      const at = (x: number) => ({ ...six.planDelays_s, [rb.id]: x });
+      const disagree = delays.filter((x) => (burstConflicts(six, at(x)).length > 0) !== burstZones(six, at(x), 1).some((z) => x > z.from_s && x < z.to_s));
+      // Seconds of #2's delay that put it inside any of #1's bursts: every bomb adds its own.
+      const caught = (pb: typeof six) => {
+        const spans = burstZones(pb, pb.planDelays_s, 1).filter((z) => z.role === 'victim').sort((p, q) => p.from_s - q.from_s);
+        let total = 0, end = -Infinity;
+        for (const z of spans) { total += Math.max(0, z.to_s - Math.max(z.from_s, end)); end = Math.max(end, z.to_s); }
+        return total;
+      };
+      ok('playback ripple: blast warnings and danger zones agree, and a string puts the other jet inside for longer than one bomb',
+         disagree.length === 0 && caught(one) > 0 && caught(mid) > caught(one) + 1, `disagree ${disagree.join()}; ${caught(mid).toFixed(1)} s against ${caught(one).toFixed(1)} s`);
+      const sj = (totOffset_s: number, extra: object = {}): StrikeJet => ({ label: '#', picture: undefined, speed_ktas: 450, totOffset_s, weapon: refWeapon('mk82'), ...extra });
+      ok('playback ripple: the spacing rule counts from the string\'s last bomb, and to the next string\'s first',
+         fragConflicts([sj(0), sj(33)]).length === 0 && fragConflicts([sj(0, { tail_s: 4 }), sj(33)])[0]?.frag_s === 34
+           && fragConflicts([sj(0), sj(33, { head_s: 4 })]).length === 1 && fragConflicts([sj(0, { head_s: 4 }), sj(33, { tail_s: 4 })]).length === 0,
+         'frag 30 s: clear at 33; 34 with a 4 s tail');
+    }
     // A member the playback cannot fly still counts for the frag rule, which needs only its weapon
     // and TOT, exactly as the editor's strip counts it: a 2-ship of Mk-82 pop-ups 10 s apart whose
     // #2 has no IP, and a 3-ship whose skipped #2 sits between two flown jets (the conflict indices

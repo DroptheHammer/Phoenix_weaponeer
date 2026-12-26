@@ -1,6 +1,6 @@
 /** Ripple spacing (src/lib/ripple.ts): the numbers that reach a card. */
 import {
-  RIPPLE_CONTROLS, rippleControlOf, nearestSettable, ripplePulses, stickLengthFromInterval_ft, impactOffsets_ft,
+  RIPPLE_CONTROLS, rippleControlOf, nearestSettable, ripplePulses, stickLengthFromInterval_ft, impactOffsets_ft, rippleDrops, stringSpan,
 } from '../src/lib/ripple';
 import { intervalForLength_ms } from '../src/lib/rippleSolve';
 
@@ -39,5 +39,21 @@ ok('Ripple: the F-4E and F-5E take only their knob positions',
 ok('Ripple: the F/A-18C is in feet, and in ms in MAN only',
   rippleControlOf('f18c', 'CCIP')?.unit === 'ft' && rippleControlOf('f18c', 'MAN')?.unit === 'ms' && rippleControlOf('f16c', 'MAN')?.unit === 'ft', 'ft, ms, ft');
 ok('Ripple: the AV-8B is keyed in tens of feet; the Mirage F1 has no setting', nearestSettable(RIPPLE_CONTROLS.av8b, 44) === 40 && !rippleControlOf('f1'), '40; none');
+
+// Bomb by bomb. F-14 level, 6 × 1,080 ms at 400 kt: the last lands 3,650 ft and 5.4 s past the first.
+const levelProfile = { type: 'level_ccrp', releaseAltitude_ft: 2000, releaseSpeed_ktas: 400 } as never;
+const f14 = { releaseMode: 'ripple', releaseQuantity: 6, rippleInterval_ms: 1080, deliveryMode: 'CCIP' } as never;
+const drops = rippleDrops(f14, 'f14', levelProfile, 0)!;
+ok('Ripple: each level bomb lands as far and as long after the first as it was released',
+  drops.length === 6 && Math.abs(drops[5].impact_ft - 3650.4) < 1 && Math.abs(drops[5].impact_dt_s - 5.4) < 1e-9 && Math.abs(drops[5].release_ft - drops[5].impact_ft) < 1e-6,
+  `${drops[5].impact_ft.toFixed(1)} ft, ${drops[5].impact_dt_s.toFixed(2)} s`);
+const centred = rippleDrops({ ...(f14 as object), rippleCentred: true } as never, 'f14', levelProfile, 0)!;
+ok('Ripple: a centred string is as much before the target and the TOT as after',
+  Math.abs(centred[0].impact_ft + centred[5].impact_ft) < 1e-6 && Math.abs(stringSpan(centred).head_s - 2.7) < 1e-9 && Math.abs(stringSpan(centred).tail_s - 2.7) < 1e-9,
+  `${centred[0].impact_ft.toFixed(0)} to ${centred[5].impact_ft.toFixed(0)} ft`);
+const diveDrops = rippleDrops(f14, 'f14', { type: 'dive_ccip', releaseAltitude_ft: 3500, releaseSpeed_ktas: 450, diveAngle_deg: 30 } as never, 0)!;
+ok('Ripple: the dive drops span the same length as the card says, each falling less than it flew',
+  Math.abs(diveDrops[5].impact_ft - stickLengthFromInterval_ft(dive, 6, 1080)) < 1e-6 && diveDrops[5].impact_dt_s < diveDrops[5].release_dt_s,
+  `${diveDrops[5].impact_ft.toFixed(0)} ft, lands ${diveDrops[5].impact_dt_s.toFixed(2)} s after, released ${diveDrops[5].release_dt_s.toFixed(2)} s after`);
 
 if (failed) console.log(`${failed} ripple check(s) failed`);

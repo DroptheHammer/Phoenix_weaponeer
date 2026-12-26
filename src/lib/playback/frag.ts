@@ -11,6 +11,7 @@
 
 import type { DbWeapon } from '../../types';
 import { fragClearTime_s, fragConflicts, type StrikeJet } from '../strike';
+import { stringSpan } from '../ripple';
 import { burstZones } from './burst';
 import type { DangerZone, FragCloudState, FragSpec, JetTrack, StrikePlayback, StrikeTiming, TimedConflict } from './types';
 
@@ -34,9 +35,12 @@ export function fragSpecOf(weapon: DbWeapon | undefined): FragSpec | undefined {
   };
 }
 
+/** A flown jet's string, as `stringSpan` reads its drops. */
+export const spanOf = (j: JetTrack) => stringSpan(j.drops);
+
 /** Flown jets only, at the given TOTs, in the playback's order. For the readout's own list, flown and skipped, use `strikeJetsAt`. */
 export function readoutJets(jets: JetTrack[], tots: number[]): StrikeJet[] {
-  return jets.map((j, k) => ({ label: j.label, picture: j.picture, speed_ktas: j.cardSpeed_kt, totOffset_s: tots[k], weapon: j.weapon }));
+  return jets.map((j, k) => ({ label: j.label, picture: j.picture, speed_ktas: j.cardSpeed_kt, totOffset_s: tots[k], weapon: j.weapon, ...spanOf(j) }));
 }
 
 /** A member's TOT: the delay given, else its plan delay. */
@@ -49,7 +53,7 @@ export const memberTot = (pb: StrikePlayback, delays_s: Record<string, number> |
  * very list the editor's strip hands the readout.
  */
 export function strikeJetsAt(pb: StrikePlayback, delays_s?: Record<string, number>): StrikeJet[] {
-  return pb.members.map((m) => ({ label: m.label, picture: m.picture, speed_ktas: m.speed_ktas, totOffset_s: memberTot(pb, delays_s, m.id), weapon: m.weapon }));
+  return pb.members.map((m) => ({ label: m.label, picture: m.picture, speed_ktas: m.speed_ktas, totOffset_s: memberTot(pb, delays_s, m.id), weapon: m.weapon, head_s: m.head_s, tail_s: m.tail_s }));
 }
 
 /**
@@ -92,12 +96,16 @@ export function dangerZones(pb: StrikePlayback, timing: StrikeTiming, jet: numbe
   const me = pb.jets[jet];
   const mj = me ? pb.members.findIndex((m) => m.jet === jet) : -1;
   if (mj < 0) return [];
-  const Fj = fragClearTime_s(me.weapon);
+  const mine = fragClearTime_s(me.weapon);
+  const my = spanOf(me);
   const zones: DangerZone[] = [];
   pb.members.forEach((other, i) => {
     if (i === mj) return;
     const Ti = memberTot(pb, timing.delays_s, other.id);
-    const Fi = fragClearTime_s(other.weapon);
+    const theirs = fragClearTime_s(other.weapon);
+    // As `fragConflicts` stretches them: the first jet's last bomb, the second's first.
+    const Fi = theirs > 0 ? theirs + (other.tail_s ?? 0) + my.head_s : theirs;
+    const Fj = mine > 0 ? mine + my.tail_s + (other.head_s ?? 0) : mine;
     if (!(Fi > 0) && !(Fj > 0)) return;
     const tieWarns = (i < mj ? Fi : Fj) > 0;
     // Each side is open at its frag-time end; the side that exists reaches the tie.

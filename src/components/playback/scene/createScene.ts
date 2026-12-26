@@ -40,6 +40,7 @@ import {
 import { CameraRig, type Follow } from './cameraRig';
 import { DisposeBag } from './disposeBag';
 import { createDomeLayer, type DomeDebug, type DomeLayer } from './domeLayer';
+import { createStringLayer } from './stringLayer';
 import { createImpactLayer, type ImpactDebug, type ImpactLayer } from './impactLayer';
 import { createJetLayer, type ArrowDebug, type BombTraceDebug, type JetLayer } from './jetLayer';
 import { createLabelLayer, type LabelDebug, type LabelLayer, type ScreenBox } from './labelLayer';
@@ -387,7 +388,12 @@ export function createPlaybackScene(opts: SceneOptions): PlaybackScene {
   }
   // The targets before the labels: the overlay draws each TGT disc on the post top the target layer has just laid. The
   // envelopes right after the ground, which their rings lie on.
-  const layers: Layer[] = [terrain, ...(domes ? [domes] : []), targets, ...jets, ...impacts, labels];
+  // A ripple's other bombs; the most any time change can give is what there is now.
+  const strings = jets.flatMap((j) => {
+    const capacity = source.stringBombs(j.jet).length;
+    return capacity ? [createStringLayer({ source, jet: j.jet, parent: scene, bag, capacity })] : [];
+  });
+  const layers: Layer[] = [terrain, ...(domes ? [domes] : []), targets, ...jets, ...impacts, ...strings, labels];
   const onControlsChange = () => invalidate();
   rig.controls.addEventListener('change', onControlsChange);
 

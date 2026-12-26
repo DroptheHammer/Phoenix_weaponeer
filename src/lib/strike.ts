@@ -287,6 +287,9 @@ export interface StrikeJet {
   speed_ktas: number | undefined;
   totOffset_s: number;
   weapon: DbWeapon | undefined;
+  /** A ripple's first bomb lands this long before the TOT, and its last this long after it. Left out: one bomb. */
+  head_s?: number;
+  tail_s?: number;
 }
 
 export type ConeGrade = 'good' | 'marginal' | 'inside';
@@ -336,7 +339,9 @@ export function fragConflicts(jets: StrikeJet[]): FragConflict[] {
       const first = iFirst ? jets[i] : jets[j];
       const second = iFirst ? jets[j] : jets[i];
       const gap = second.totOffset_s - first.totOffset_s;
-      const frag = fragClearTime_s(first.weapon);
+      // A string's frag runs from its last bomb, and the second jet is there from its first.
+      const one = fragClearTime_s(first.weapon);
+      const frag = one > 0 ? one + (first.tail_s ?? 0) + (second.head_s ?? 0) : one;
       if (frag > 0 && gap < frag) {
         const sameAxis =
           !!first.picture && !!second.picture && Math.abs(signedHeadingDelta(first.picture.attackHeading, second.picture.attackHeading)) < SAME_AXIS_DEG;

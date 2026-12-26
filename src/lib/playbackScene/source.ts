@@ -105,6 +105,13 @@ export interface SceneTargetWords {
   t_s: number;
 }
 
+/** A ripple's bomb other than the aimed one: when it falls (strike time) and its path, evenly spaced in time, xyz in three.js axes. */
+export interface SceneStringBomb {
+  release_s: number;
+  impact_s: number;
+  xyz: Float32Array;
+}
+
 export interface SceneBombPose {
   /** Only while falling. */
   visible: boolean;
@@ -186,6 +193,8 @@ export interface SceneSource {
   plannedPhase(jet: number): Uint8Array;
   /** Jet k's bomb's whole fall on the display layer, release to impact, xyz in three.js axes (the last point is the target). */
   plannedBomb(jet: number): Float32Array;
+  /** Jet k's ripple bombs besides the aimed one; none for a single bomb. */
+  stringBombs(jet: number): readonly SceneStringBomb[];
   /** The most vertices plannedPath can have for jet k at any delay (path step at least PATH_STEP_S): its buffers are made this size once. */
   pathCapacity(jet: number): number;
   /** The most points plannedBomb can have for jet k at any delay. */
@@ -315,7 +324,9 @@ export function sceneSourceFrom(pb: StrikePlayback, timing: StrikeTiming, pathSt
 
   const bombAt = (jet: number, t_s: number, out: SceneBombPose): SceneBombPose => {
     sampleBomb(pb, timing, jet, t_s, 'display', bs);
-    out.visible = bs.visible;
+    // A centred string with an even number has no bomb on the target: nothing is drawn for the aimed one.
+    const drops = pb.jets[jet].drops;
+    out.visible = bs.visible && (!drops || drops.some((d) => d.aimed));
     out.stage = bs.stage;
     out.x = bs.e_m;
     out.y = bs.up_m;
@@ -391,6 +402,22 @@ export function sceneSourceFrom(pb: StrikePlayback, timing: StrikeTiming, pathSt
     xyz.push(bpose.x, bpose.y, bpose.z);
     return Float32Array.from(xyz);
   });
+  const strings = pb.jets.map((j, k): SceneStringBomb[] => (j.drops ?? []).filter((d) => !d.aimed).map((d) => {
+    const release_s = timing.jets[k].release_s + d.release_dt_s;
+    const impact_s = timing.jets[k].impact_s + d.impact_dt_s;
+    const B = d.bomb;
+    const n = Math.max(2, Math.ceil((impact_s - release_s) / PATH_STEP_S) + 1);
+    const xyz = new Float32Array(n * 3);
+    for (let i = 0, at = 0; i < n; i++) {
+      const tau = (B.fall_s * i) / (n - 1);
+      while (at + 2 < B.n && B.tau_s[at + 1] < tau) at++;
+      const f = Math.min(1, Math.max(0, (tau - B.tau_s[at]) / (B.tau_s[at + 1] - B.tau_s[at] || 1)));
+      const mix = (a: Float64Array) => a[at] + (a[at + 1] - a[at]) * f;
+      xyz.set([mix(B.e_m), mix(B.up_m), -mix(B.n_m)], i * 3);
+    }
+    return { release_s, impact_s, xyz };
+  }));
+
   // The fall is always sampled at the fine step (a time being dragged coarsens the path, never the fall), so
   // the points the bomb has reached by a given time follow from the release and that step alone.
   const bombFlown = (jet: number, t_s: number): number => {
@@ -449,6 +476,7 @@ export function sceneSourceFrom(pb: StrikePlayback, timing: StrikeTiming, pathSt
     pathCapacity: (jet) => Math.ceil(pb.jets[jet].egressEndTau_s / PATH_STEP_S) + 3 + ANCHOR_VERTICES,
     bombCapacity: (jet) => Math.ceil(pb.jets[jet].bomb.fall_s / PATH_STEP_S) + 3,
     bombFlown,
+    stringBombs: (jet) => strings[jet],
     targetOf: (jet) => targets[jet],
     labelOf: (jet) => pb.jets[jet].label,
     seatOf: (jet) => seats[jet],

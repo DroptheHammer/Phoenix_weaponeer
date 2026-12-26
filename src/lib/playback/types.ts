@@ -31,7 +31,8 @@ export type { FragRule };
 export type PlaybackFamily = 'dive' | 'level' | 'popup' | 'loft';
 
 /** The fields `buildAttackPicture` / `buildSideProfile` read, plus `estimated` for the flag. */
-export type PlaybackAttack = Pick<Attack, 'profileType' | 'profile' | 'estimated' | 'deliveryMode' | 'weaponClass'>;
+export type PlaybackAttack = Pick<Attack, 'profileType' | 'profile' | 'estimated' | 'deliveryMode' | 'weaponClass'>
+  & Partial<Pick<Attack, 'releaseMode' | 'releaseQuantity' | 'rippleInterval_ft' | 'rippleInterval_ms' | 'ripplePairs' | 'rippleCentred'>>;
 
 /** One jet to play: a saved attack, or the strike editor's unsaved draft. */
 export interface PlaybackJetInput {
@@ -47,6 +48,8 @@ export interface PlaybackJetInput {
   /** '#k', the card's seat label. */
   label: string;
   callsign?: string;
+  /** The jet's type: its ripple settings. */
+  aircraftId?: string;
 }
 
 /**
@@ -75,11 +78,22 @@ export interface SkippedJet {
   order?: number;
 }
 
+/** One release of a ripple: its own fall, timed against the aimed bomb's release and impact. */
+export interface DropTrack {
+  bomb: BombPath;
+  release_dt_s: number;
+  impact_dt_s: number;
+  /** This one is `JetTrack.bomb` itself, the bomb on the target. */
+  aimed: boolean;
+}
+
 /**
  * One member of the strike as the readout sees it, flown or skipped: the list
  * `strikeReadout` / `fragConflicts` run over, in their order.
  */
 export interface PlaybackMember {
+  head_s?: number;
+  tail_s?: number;
   id: string;
   label: string;
   /** Index into `StrikePlayback.jets`; undefined when the member is skipped. */
@@ -382,6 +396,8 @@ export interface JetTrack {
   events: TrackEvent[];
   bomb: BombPath;
   releaseTau_s: number;
+  /** A ripple's every release; left out for one bomb. */
+  drops?: DropTrack[];
   /** = releaseTau_s + bomb.fall_s: the flown IP→impact time. */
   impactTau_s: number;
   /** End of the drawn egress leg. */

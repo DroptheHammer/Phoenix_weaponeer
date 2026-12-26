@@ -15,7 +15,7 @@ import { attackSpeedOf, ipToImpact_s } from '../strike';
 import { buildAltitude, type AltitudeModel } from './altitude';
 import { anchorMarkers } from './anchors';
 import { buildAttitude } from './attitude';
-import { buildBomb } from './bomb';
+import { buildBomb, buildDrops } from './bomb';
 import { burstSpecOf } from './burst';
 import { type Chain, buildChain, pointAt, REVERSAL_DEG } from './chain';
 import { integrateTau, spanTimings, type StatedSpan } from './clock';
@@ -25,6 +25,8 @@ import { trackEvents } from './events';
 import { type FamilyFacts, familyFacts, familyOf } from './family';
 import { fragSpecOf } from './frag';
 import { appendExtension, chainColumns, finishSamples, gridIndex, sGrid } from './resample';
+import { rippleDrops, stringSpan } from '../ripple';
+import { isFired } from '../weaponClass';
 import type { Anchor, AnchorKind, EstimateCode, JetTrack, LocalFrame, PlaybackJetInput, PlaybackOptions } from './types';
 
 const ANCHOR_ORDER: readonly AnchorKind[] = ['IP', 'AP', 'ROLL', 'RUN', 'POP', 'PDP', 'APEX', 'TRK', 'REL', 'ROLLOUT', 'END'];
@@ -110,8 +112,11 @@ export function buildJetTrack(input: PlaybackJetInput, frame: LocalFrame, option
   const egressEndTau_s = tau[tau.length - 1];
   const bomb = buildBomb(facts, pointAt(chain, sRel), input.target, frame);
   const impactTau_s = releaseTau_s + bomb.fall_s;
+  const rippled = isFired(input.attack.weaponClass) ? undefined
+    : rippleDrops({ releaseQuantity: 1, releaseMode: 'single', ...input.attack }, input.aircraftId, input.attack.profile, elev);
+  const drops = rippled && buildDrops(facts, pointAt(chain, sRel), input.target, frame, picture.attackHeading, rippled, bomb);
   const frag = fragSpecOf(input.weapon);
-  const hideTau_s = Math.max(egressEndTau_s, impactTau_s + (frag?.clear_s ?? 0)) + options.tail_s;
+  const hideTau_s = Math.max(egressEndTau_s, impactTau_s + stringSpan(rippled).tail_s + (frag?.clear_s ?? 0)) + options.tail_s;
 
   const cols = chainColumns(chain, grid, h, tau, tas);
   const egressLeg = picture.lines.find((l) => l.style === 'egressLeg');
@@ -150,7 +155,7 @@ export function buildJetTrack(input: PlaybackJetInput, frame: LocalFrame, option
     weapon: input.weapon, frag,
     samples, anchors, spans: spanTimings(order, tau, stated),
     events: trackEvents(facts, anchors, samples, impactTau_s, frag, input.target, frame),
-    bomb, releaseTau_s, impactTau_s, egressEndTau_s, hideTau_s,
+    bomb, drops, releaseTau_s, impactTau_s, egressEndTau_s, hideTau_s,
     cardIpToImpact_s: cardSpeed_kt ? ipToImpact_s(picture, cardSpeed_kt) : undefined,
     display: buildDisplay(samples, facts.ingress_kt, options),
     estimates: estimatesOf(codes),

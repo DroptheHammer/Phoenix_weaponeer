@@ -2,13 +2,17 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, Polyline, useMa
 import { divIcon, latLng, DragEndEvent, type Map as LeafletMap } from 'leaflet';
 import { OSM_TILE_URL } from '../../lib/kneeboardBasemap';
 import 'leaflet/dist/leaflet.css';
-import type { Theater, Waypoint, ThreatInstance, Coordinates, Attack } from '../../types';
+import type { Theater, Waypoint, ThreatInstance, Coordinates, Attack, Mission } from '../../types';
 import type { FlightMember } from '../../types/flight.types';
 import { useTheaterInfo } from '../../stores/theaterStore';
 import { Fragment, useMemo, useEffect, useRef, useState } from 'react';
 import { AttackProfileOverlay } from './AttackProfileOverlay';
 import { AttackLabelLayer } from './AttackLabelLayer';
 import { CustomIpMarker } from './CustomIpMarker';
+import { BombStrings } from './BombStrings';
+import { rippleImpacts } from '../../lib/rippleSolve';
+import { JET_COLORS } from '../../lib/jetColors';
+import { strikeMembers } from '../../lib/strike';
 import { LayersButton } from './MapLegend';
 import { MapZoom } from './MapZoom';
 import { MapCredit } from './MapCredit';
@@ -527,6 +531,18 @@ export function MapView({
             </Fragment>
           );
         })}
+
+        {/* Where each shown ripple lands: a strike's jets in their own colours. */}
+        <BombStrings
+          strings={visibleAttacks.flatMap((attack) => {
+            const target = waypoints.find((wp) => wp.id === attack.targetWaypointId);
+            const jet = flightMembers.find((fm) => fm.id === attack.attackerId);
+            const impacts = target && rippleImpacts(attack, jet?.aircraftId, attackIpAnchor(waypoints, attack), target);
+            if (!impacts) return [];
+            const seat = attack.strikeId ? strikeMembers({ attacks, flightMembers } as Mission, attack.strikeId).findIndex((a) => a.id === attack.id) : -1;
+            return [{ ...impacts, selected: attack.id === selectedAttackId, color: JET_COLORS[seat % JET_COLORS.length] ?? '#F97316' }];
+          })}
+        />
 
         {/* Attack profile overlays, and each one's custom IP marker if it has one */}
         {visibleAttacks.map((attack) => {

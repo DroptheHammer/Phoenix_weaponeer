@@ -587,6 +587,73 @@ export function offFurniture(
   return note;
 }
 
+/** A line from the first impact to the last, and a dot on each. */
+function drawBombString(ctx: CanvasRenderingContext2D, theme: CardTheme, points: [number, number][]) {
+  if (points.length < 2) return;
+  const { color } = theme.lines.bomb;
+  strokePath(ctx, points, { color, width: 2 });
+  ctx.fillStyle = color;
+  for (const [x, y] of points) {
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** The impacts panel's width, taken off the side view: off the map, it can cover no flight line. */
+const IMPACTS_W = 230;
+
+/** The ripple close up, north up: a dot per release, a cross on the target, its own scale in feet. */
+function drawImpactsInset(ctx: CanvasRenderingContext2D, theme: CardTheme, r: Rect, target: Coordinates, bombs: Coordinates[]) {
+  const east = Math.cos((target.lat * Math.PI) / 180);
+  // Feet east and north of the target.
+  const feet = bombs.map((p) => [(p.lon - target.lon) * 60 * 6076.12 * east, (p.lat - target.lat) * 60 * 6076.12]);
+  const all = [...feet, [0, 0]];
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
+  const area = { x: r.x + 14, y: r.y + 30, w: r.w - 28, h: r.h - 66 };
+  const scale = Math.min(area.w / Math.max(spanX, 1), area.h / Math.max(spanY, 1));
+  const midX = (Math.max(...xs) + Math.min(...xs)) / 2, midY = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const at = ([e, n]: number[]): [number, number] => [area.x + area.w / 2 + (e - midX) * scale, area.y + area.h / 2 - (n - midY) * scale];
+
+  fillRect(ctx, r.x, r.y, r.w, r.h, theme.diagramBg);
+  ctx.setLineDash([]);
+  fillRect(ctx, r.x, r.y, 1, r.h, theme.divider);
+  txt(ctx, 'BOMB IMPACTS', r.x + r.w / 2, r.y + 19, { size: 14, bold: true, family: SANS, color: theme.sectionLabel, align: 'center' });
+
+  const [tx, ty] = at([0, 0]);
+  ctx.strokeStyle = theme.lines.bomb.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(tx, ty, 9, 0, Math.PI * 2);
+  ctx.moveTo(tx - 14, ty);
+  ctx.lineTo(tx + 14, ty);
+  ctx.moveTo(tx, ty - 14);
+  ctx.lineTo(tx, ty + 14);
+  ctx.stroke();
+  ctx.fillStyle = theme.textPrimary;
+  for (const p of feet) {
+    const [x, y] = at(p);
+    ctx.beginPath();
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const bar = [2000, 1000, 500, 250, 100, 50].find((ft) => ft * scale <= r.w * 0.5) ?? 50;
+  const bx = r.x + 14, by = r.y + r.h - 12;
+  ctx.strokeStyle = theme.sectionLabel;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx, by - 4);
+  ctx.lineTo(bx, by + 4);
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + bar * scale, by);
+  ctx.moveTo(bx + bar * scale, by - 4);
+  ctx.lineTo(bx + bar * scale, by + 4);
+  ctx.stroke();
+  txt(ctx, `${bar.toLocaleString('en-US')} ft`, bx + bar * scale + 8, by + 4, { size: 13, family: SANS, color: theme.sectionLabel });
+}
+
 function drawPlanView(
   ctx: CanvasRenderingContext2D,
   theme: CardTheme,
@@ -596,6 +663,7 @@ function drawPlanView(
   basemap?: BasemapTiles,
   wingmen: { label: string; picture: AttackPicture }[] = [],
   outputScale = 1,
+  bombs: Coordinates[] = [],
 ): BasemapReport | undefined {
   fillRect(ctx, box.x, box.y, box.w, box.h, theme.diagramBg);
   const view = planViewTransform(picture, box);
@@ -724,6 +792,7 @@ function drawPlanView(
   }
   for (const note of notes) obstacles.push(note.plate);
 
+  drawBombString(ctx, theme, bombs.map(toPx));
   picture.markers.forEach((marker, i) => {
     const [x, y] = toPx(marker.position);
     drawMarker(ctx, theme, x, y, marker.kind, theme.marker.colors[marker.kind], markerR);
@@ -1008,7 +1077,7 @@ export function renderKneeboardCard(
     const headingText = `ATTACK HDG ${fmtHdg(diagram.attackHeading_deg)}   ·   EGRESS ${diagram.egressDirection.toUpperCase()} ${fmtHdg(diagram.egressHeading_deg)}`;
     if (diagram.picture) {
       y = sectionStrip(ctx, theme, 'ATTACK — NORTH UP', y, headingText);
-      report = drawPlanView(ctx, theme, diagram.picture, card.threatSection.threats.slice(0, CARD_THREAT_ROWS), { x: 0, y, w: KNEEBOARD_WIDTH, h: planH }, basemap, diagram.wingmen, scale);
+      report = drawPlanView(ctx, theme, diagram.picture, card.threatSection.threats.slice(0, CARD_THREAT_ROWS), { x: 0, y, w: KNEEBOARD_WIDTH, h: planH }, basemap, diagram.wingmen, scale, diagram.bombs);
       y += planH;
       hLine(ctx, y, theme.divider);
       y += 1;
@@ -1016,7 +1085,12 @@ export function renderKneeboardCard(
     if (diagram.side) {
       const right = 'altitudes AGL · release by = no lower';
       y = sectionStrip(ctx, theme, 'PROFILE — SIDE VIEW', y, diagram.picture ? right : `${headingText}   ·   ${right}`);
-      drawSideProfile(ctx, diagram.side, { x: 0, y, w: KNEEBOARD_WIDTH, h: sideH }, theme);
+      // A ripple's impacts sit beside the side view, about the target of this attack.
+      const target = diagram.picture?.markers.find((m) => m.kind === 'TGT')?.position;
+      const bombs = target && (diagram.bombs?.length ?? 0) > 1 ? diagram.bombs! : undefined;
+      const sideW = KNEEBOARD_WIDTH - (bombs ? IMPACTS_W : 0);
+      drawSideProfile(ctx, diagram.side, { x: 0, y, w: sideW, h: sideH }, theme);
+      if (bombs && target) drawImpactsInset(ctx, theme, { x: sideW, y, w: IMPACTS_W, h: sideH }, target, bombs);
       y += sideH;
     }
   }

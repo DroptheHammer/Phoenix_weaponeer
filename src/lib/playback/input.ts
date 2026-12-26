@@ -51,6 +51,7 @@ export function playbackInputFromMission(mission: Mission, subject: PlaybackSubj
     jets.push({
       id: attack.id, attack, ipAnchor: attackIpAnchor(mission.waypoints, attack), target,
       weapon, totOffset_s, label, callsign: callsign(attack),
+      aircraftId: mission.flightMembers.find((m) => m.id === attack.attackerId)?.aircraftId,
     });
   });
   const lone = members[0];

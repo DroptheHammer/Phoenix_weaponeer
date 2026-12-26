@@ -8,6 +8,7 @@
  * and the editor's strip does, so the playback's chips and zones must too.
  */
 
+import { spanOf } from './frag';
 import { attackSpeedOf } from '../strike';
 import { buildJetTrack } from './jetTrack';
 import { makeLocalFrame } from './frame';
@@ -54,7 +55,7 @@ export function buildStrikePlayback(input: PlaybackInput, options: PlaybackOptio
       continue;
     }
     slots[place] = {
-      member: { id: built.id, label: built.label, jet: jets.length, weapon: built.weapon, picture: built.picture, speed_ktas: built.cardSpeed_kt },
+      member: { id: built.id, label: built.label, jet: jets.length, weapon: built.weapon, picture: built.picture, speed_ktas: built.cardSpeed_kt, ...(built.drops ? spanOf(built) : {}) },
     };
     jets.push(built);
   }

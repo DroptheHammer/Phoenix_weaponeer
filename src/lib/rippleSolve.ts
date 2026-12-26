@@ -1,6 +1,6 @@
 /** What only the attack editor needs of a ripple: length to interval, and where the bombs land. */
 import { bombFallVacuum } from './popupPlanning';
-import { impactOffsets_ft, rippleReleaseOf, rippleSummary, stickLengthFromInterval_ft, type RippleRelease } from './ripple';
+import { rippleDrops, stickLengthFromInterval_ft, type RippleRelease } from './ripple';
 import { buildAttackPicture } from './attackPicture';
 import { calculateDestination } from './coordinates';
 import { isFired } from './weaponClass';
@@ -37,13 +37,12 @@ export interface RippleImpacts {
 /** Where a saved-shape attack's string lands: along the attack heading from the target. */
 export function rippleImpacts(attack: Attack, aircraftId: string | undefined, ipAnchor: IpAnchor | undefined, target: Waypoint): RippleImpacts | undefined {
   if (isFired(attack.weaponClass)) return undefined;
-  const summary = rippleSummary(attack, aircraftId, rippleReleaseOf(attack.profile, target.elevation_ft));
-  if (summary?.length_ft == null || summary.pulses < 2) return undefined;
+  const drops = rippleDrops(attack, aircraftId, attack.profile, target.elevation_ft);
+  if (!drops) return undefined;
   const heading = buildAttackPicture(attack, ipAnchor, target)?.attackHeading;
   if (heading == null) return undefined;
   return {
-    points: impactOffsets_ft(summary.pulses, summary.length_ft, !!attack.rippleCentred)
-      .map((ft) => calculateDestination(target.coordinates, ft < 0 ? heading + 180 : heading, Math.abs(ft) / 6076.12)),
-    length_ft: summary.length_ft,
+    points: drops.map((d) => calculateDestination(target.coordinates, d.impact_ft < 0 ? heading + 180 : heading, Math.abs(d.impact_ft) / 6076.12)),
+    length_ft: drops[drops.length - 1].impact_ft - drops[0].impact_ft,
   };
 }

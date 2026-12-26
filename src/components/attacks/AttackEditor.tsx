@@ -15,6 +15,7 @@ import type { PlaybackSystemRow } from '../playback/types';
 import { draftAttackData, draftFromAttack, draftIpAnchor, resolveDraft, saveBlocker, setIp, type DraftContext, type ResolvedDraft } from '../../lib/attackDraft';
 import { newJet, newStrike, jetsOfStrike, respace, sortJets, setStrikeIp, strikeIpOf, syncJetIp, jetFired, assignFlanks, leadSideOf, withTotOffsets, type Jet } from '../../lib/strikeDraft';
 import { attackSpeedOf, coneGrade, fmtStrikeTime, strikeFlank, strikeFragRule, strikeOf, strikeReadout, type StrikeJet } from '../../lib/strike';
+import { rippleDrops, stringSpan } from '../../lib/ripple';
 import { buildAttackPicture } from '../../lib/attackPicture';
 import { resolveEgressHeading } from '../../lib/attackGeometry';
 import { loftPullUpTimer_s, resolveLoftEgressHeading } from '../../lib/loftPlanning';
@@ -280,6 +281,7 @@ export function AttackEditor({ attack, startStrike, onClose, onSaved, weapons, f
           speed_ktas: resolved[i].profile ? attackSpeedOf(resolved[i].profile!) : undefined,
           totOffset_s: i === 0 ? 0 : j.totOffset_s,
           weapon: resolved[i].weapon,
+          ...(a && target ? stringSpan(rippleDrops(a, mission.flightMembers.find((m) => m.id === a.attackerId)?.aircraftId, a.profile, target.elevation_ft)) : {}),
         };
       })}
       rule={fragRule}

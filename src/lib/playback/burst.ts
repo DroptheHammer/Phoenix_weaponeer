@@ -109,13 +109,14 @@ export function distanceAt(S: Track, tau_s: number, e: number, n: number, up: nu
   return Math.hypot(at(S.e_m) - e, at(S.n_m) - n, at(S.up_m) - up);
 }
 
-/** A jet's burst point and radius, or undefined when its weapon has no sourced radius. */
-function bombOf(jet: JetTrack): { e: number; n: number; up: number; radius_m: number; spec: BurstSpec } | undefined {
+/** A jet's burst points (a ripple's every bomb, `dt_s` after its TOT) and radius; none when its weapon has no sourced radius. */
+function bombsOf(jet: JetTrack): { e: number; n: number; up: number; dt_s: number; radius_m: number; spec: BurstSpec }[] {
   const spec = burstSpecOf(jet.weapon);
-  if (!spec) return undefined;
-  const B = jet.bomb;
-  const last = B.n - 1;
-  return { e: B.e_m[last], n: B.n_m[last], up: B.up_m[last], radius_m: spec.radius_ft * FT_TO_M, spec };
+  if (!spec) return [];
+  return (jet.drops ?? [{ bomb: jet.bomb, impact_dt_s: 0 }]).map(({ bomb: B, impact_dt_s }) => {
+    const last = B.n - 1;
+    return { e: B.e_m[last], n: B.n_m[last], up: B.up_m[last], dt_s: impact_dt_s, radius_m: spec.radius_ft * FT_TO_M, spec };
+  });
 }
 
 /** A member's TOT: the delay given when it is a number, else its plan delay (as `retime` reads them). */
@@ -136,15 +137,18 @@ export function burstConflicts(pb: StrikePlayback, delays_s: Record<string, numb
   const rows: TimedBurst[] = [];
   for (let i = 0; i < pb.jets.length; i++) {
     const bomber = pb.jets[i];
-    const b = bombOf(bomber);
-    if (!b) continue;
+    const bombs = bombsOf(bomber);
+    if (!bombs.length) continue;
     const Ti = totOf(pb, delays_s, bomber.id);
     for (let j = 0; j < pb.jets.length; j++) {
       if (j === i) continue;
       const jet = pb.jets[j];
-      // The jet's own time at the burst: its time over target is its impact, and its track runs on jet time.
-      const tauBurst = Ti - (totOf(pb, delays_s, jet.id) - jet.impactTau_s);
-      if (!insideAt(spansInside(jet.samples, b.e, b.n, b.up, b.radius_m), tauBurst)) continue;
+      // The jet's own time at TOT 0 of the bomber: its time over target is its impact, and its track runs on jet time.
+      const tauAt = (dt_s: number) => Ti + dt_s - (totOf(pb, delays_s, jet.id) - jet.impactTau_s);
+      // One row per pair: the first bomb of the string that catches it.
+      const b = bombs.find((bm) => insideAt(spansInside(jet.samples, bm.e, bm.n, bm.up, bm.radius_m), tauAt(bm.dt_s)));
+      if (!b) continue;
+      const tauBurst = tauAt(b.dt_s);
       const fi = memberOfJet(pb, i), si = memberOfJet(pb, j);
       rows.push({
         rule: 'burst',
@@ -152,7 +156,7 @@ export function burstConflicts(pb: StrikePlayback, delays_s: Record<string, numb
         firstIndex: fi, secondIndex: si,
         firstId: bomber.id, secondId: jet.id,
         firstJet: i, secondJet: j,
-        t0_s: Ti, t1_s: Ti + BURST_MARK_S,
+        t0_s: Ti + b.dt_s, t1_s: Ti + b.dt_s + BURST_MARK_S,
         dist_ft: distanceAt(jet.samples, tauBurst, b.e, b.n, b.up) / FT_TO_M,
         radius_ft: b.spec.radius_ft, meaning: b.spec.meaning, source: b.spec.source,
         weapon: bomber.weapon?.name ?? '',
@@ -173,7 +177,7 @@ export function burstZones(pb: StrikePlayback, delays_s: Record<string, number>,
   const zones: DangerZone[] = [];
   const mine = pb.jets[me];
   if (!mine) return zones;
-  const ours = bombOf(mine);
+  const ours = bombsOf(mine);
   pb.jets.forEach((other, i) => {
     if (i === me) return;
     const T = totOf(pb, delays_s, other.id);
@@ -183,10 +187,15 @@ export function burstZones(pb: StrikePlayback, delays_s: Record<string, number>,
       includesFrom: false, includesTo: false, T_s: T, fragThis_s: 0, fragOther_s: 0, tieWarns: false,
     });
     // As the one inside: my own time at their burst must fall inside one of my stretches.
-    const theirs = bombOf(other);
-    if (theirs) for (const s of spansInside(mine.samples, theirs.e, theirs.n, theirs.up, theirs.radius_m)) push('victim', T + mine.impactTau_s - s.to_s, T + mine.impactTau_s - s.from_s);
+    for (const b of bombsOf(other)) {
+      const at = T + b.dt_s + mine.impactTau_s;
+      for (const s of spansInside(mine.samples, b.e, b.n, b.up, b.radius_m)) push('victim', at - s.to_s, at - s.from_s);
+    }
     // As the bomb: their own time at my burst must fall inside one of their stretches.
-    if (ours) for (const s of spansInside(other.samples, ours.e, ours.n, ours.up, ours.radius_m)) push('bomb', T - other.impactTau_s + s.from_s, T - other.impactTau_s + s.to_s);
+    for (const b of ours) {
+      const at = T - other.impactTau_s - b.dt_s;
+      for (const s of spansInside(other.samples, b.e, b.n, b.up, b.radius_m)) push('bomb', at + s.from_s, at + s.to_s);
+    }
   });
   return zones;
 }

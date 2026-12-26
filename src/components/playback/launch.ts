@@ -121,6 +121,7 @@ export function playbackLaunchFromEditor(a: EditorLaunchArgs): EditorLaunch | un
     jets.push({
       id: attack.id, attack, ipAnchor: draft.ipAnchor, target, weapon: r.weapon, totOffset_s, label,
       callsign: member ? formatCallsign(member.callsign) : undefined,
+      aircraftId: member?.aircraftId,
     });
   });
   if (!jets.length) return undefined;

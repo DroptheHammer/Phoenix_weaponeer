@@ -1,3 +1,4 @@
+import type { Coordinates } from './waypoint.types';
 import type { AttackPicture, SideProfile } from './attackPicture.types';
 
 export interface KneeboardCard {
@@ -84,6 +85,8 @@ export interface KneeboardDiagramData {
   egressHeading_deg: number;
   /** The rest of the strike, drawn thin and grey under this jet's attack. */
   wingmen?: { label: string; picture: AttackPicture }[];
+  /** Where this jet's ripple lands, one point per release; only when its length is known. */
+  bombs?: Coordinates[];
 }
 
 export interface KneeboardAttackSection {

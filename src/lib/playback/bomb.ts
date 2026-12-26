@@ -15,7 +15,10 @@
 import type { Coordinates, Waypoint } from '../../types';
 import { toLocal, upOf } from './frame';
 import type { FamilyFacts } from './family';
-import type { BombPath, LocalFrame } from './types';
+import type { BombPath, DropTrack, LocalFrame } from './types';
+import { calculateDestination } from '../coordinates';
+import { bombFallVacuum } from '../popupPlanning';
+import type { RippleDrop } from '../ripple';
 
 /** Seconds between stored vacuum samples: the chord sags g·dt²/8 = 0.04 ft between them. */
 const VACUUM_DT_S = 0.1;
@@ -84,4 +87,23 @@ export function buildBomb(facts: FamilyFacts, rel: Coordinates, target: Waypoint
     bomb.up_m[i] = upOf(frame, elev + pt.agl);
   });
   return bomb;
+}
+
+/**
+ * Every release of a ripple as its own fall: released further along the attack
+ * heading, from its own height where the drops say one, onto its own point.
+ */
+export function buildDrops(facts: FamilyFacts, rel: Coordinates, target: Waypoint, frame: LocalFrame, heading_deg: number, drops: RippleDrop[], aimedBomb: BombPath): DropTrack[] {
+  const along = (p: Coordinates, ft: number) => (ft === 0 ? p : calculateDestination(p, ft < 0 ? heading_deg + 180 : heading_deg, Math.abs(ft) / 6076.12));
+  return drops.map((d) => {
+    const aimed = d.release_ft === 0 && d.impact_ft === 0;
+    let fall = facts.fall;
+    if (fall.kind === 'vacuum' && d.height_ft != null) {
+      const dive_deg = (Math.atan2(fall.vy0_fps, fall.vx_fps) * 180) / Math.PI;
+      const own = bombFallVacuum(d.height_ft, Math.hypot(fall.vx_fps, fall.vy0_fps) / 1.69, dive_deg);
+      fall = { ...fall, time_s: own.time_s, h0_ft: own.h0_ft, range_ft: own.range_ft };
+    }
+    const bomb = aimed ? aimedBomb : buildBomb({ ...facts, fall }, along(rel, d.release_ft), { ...target, coordinates: along(target.coordinates, d.impact_ft) }, frame);
+    return { bomb, release_dt_s: d.release_dt_s, impact_dt_s: d.impact_dt_s, aimed };
+  });
 }

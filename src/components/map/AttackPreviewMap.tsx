@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Circle, CircleMarker, Pane, Polyline, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Circle, Polyline, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import { divIcon, type Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Attack, Coordinates, ThreatInstance, Waypoint } from '../../types';
@@ -20,6 +20,7 @@ import { CrosshairPick } from './CrosshairPick';
 import { ZoomTimerGuard } from './ZoomTimerGuard';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { rippleImpacts } from '../../lib/rippleSolve';
+import { BombStrings } from './BombStrings';
 
 /** One jet's attack as it would save right now. */
 export interface PreviewAttack {
@@ -253,18 +254,7 @@ export function AttackPreviewMap({
         {attack && targetWaypoint && (
           <AttackProfileOverlay attack={attack} ipAnchor={ipAnchor} targetWaypoint={targetWaypoint} isSelected isPlacementMode={busy} />
         )}
-        {/* Over the markers: the first bomb is on the target, under the TGT disc. */}
-        <Pane name="bombs" style={{ zIndex: 620, pointerEvents: 'none' }}>
-        {strings.map((s, i) => (
-          <Fragment key={`string-${i}`}>
-            <Polyline pane="bombs" positions={s.points.map(ll)} interactive={false} pathOptions={{ color: s.color, weight: 2, opacity: s.selected ? 0.9 : 0.6 }} />
-            {s.points.map((point, j) => (
-              <CircleMarker pane="bombs" key={j} center={ll(point)} radius={s.selected ? 5 : 3} interactive={false}
-                pathOptions={{ color: '#111827', weight: 1, fillColor: s.color, fillOpacity: 1 }} />
-            ))}
-          </Fragment>
-        ))}
-        </Pane>
+        <BombStrings strings={strings} />
         {customIp && (
           <CustomIpMarker
             position={customIp}

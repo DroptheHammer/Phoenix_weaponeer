@@ -1,4 +1,5 @@
 import type { KneeboardCard, KneeboardThreatItem, KneeboardDiagramData } from '../types/kneeboard.types';
+import { rippleImpacts } from './rippleSolve';
 import { rippleCoverLine, rippleReleaseOf, rippleSummary } from './ripple';
 import type { Mission } from '../types/mission.types';
 import type { Attack } from '../types/attack.types';
@@ -294,6 +295,7 @@ function buildDiagramData(mission: Mission, attack: Attack, target: Mission['way
     egressDirection: picture?.egressDirection ?? egress.direction,
     egressHeading_deg: picture?.egressHeading ?? egress.heading,
     wingmen: strikeCardInfo(mission, attack)?.wingmen,
+    bombs: rippleImpacts(attack, mission.flightMembers.find((fm) => fm.id === attack.attackerId)?.aircraftId, ipAnchor, target)?.points,
   };
 }
 
