@@ -244,22 +244,22 @@ the memory system (`~/.claude/projects/-Users-<user>-Projects-Phoenix-Weaponeer/
 not here — this section is a snapshot for resuming work, not a journal.
 
 **Last session:** 2026-12-26 UTC (Sonnet 5.6 and Opus 5.6 on the main Mac).
-**v0.5.0 is built and sits as a DRAFT release, NOT published:** publishing
-waits for the user's yes. Ripple spacing (issues 5 and 6) and a kneeboard
+**v0.5.0 released and published, marked Latest** (2026-12-26T09:10Z):
+https://github.com/DroptheHammer/Phoenix_weaponeer/releases/tag/v0.5.0.
+Ripple spacing (issues 5 and 6) and a kneeboard
 folder per DCS variant (issue 7). How ripple works: `docs/RIPPLE_PLAN.md`.
 - Gates: geo-check, core 161, desktop 40 + 2 ignored, both builds;
   `shell-shots` 128, `playback-shots` all passed.
 - `web-smoke-cards` and `web-smoke-strike` fail waiting for a download, and
   fail the same way on 0.4.1: the test browser, not the app. To look at later.
 - Version bump on `main`, tag `v0.5.0`. Release CI run **51923312078** green,
-  all seven installers attached to the draft, notes written. None installed by
-  hand. Web build on `main` run **51923308667** green (not yet published).
+  all seven installers attached. None installed by hand. Web app publish run
+  **51926272156** green.
 - The user skipped the in-DCS ripple measurement.
 
 ### Next
 
-1. **Publish v0.5.0 when the user says so** (checklist steps 9 to 11), then ask
-   before commenting on or closing issues 5, 6 and 7.
+1. Ask before commenting on or closing GitHub issues 5, 6 and 7.
 2. Ripple leftovers (roadmap): Mirage F1, MULT releases, card and planner map
    drawing the egress from the last release.
 3. The cockpit view in the playback (issue 4).
