@@ -33,15 +33,27 @@ Not modelled: releases of more than two at once (MULT).
 
 Vacuum ballistics, no wind. A time-spaced string in level flight is ground speed
 × time. In a dive each later release is further on and lower, so the string is
-shorter. A distance-spaced string is (releases − 1) × spacing. Lofts: the setting
-is shown, no length.
+shorter. A distance-spaced string is (releases − 1) × spacing, timed from the
+spacing over the ground speed. Lofts: the setting is shown; only a
+distance-spaced loft has a length.
+
+`rippleDrops` (`src/lib/ripple.ts`) gives every release: where and when it
+leaves and lands. The dots, the card panel, the playback, the frag check and the
+low-release warning all read it, so they cannot disagree.
+
+## The jet and the checks
+
+- The playback's jet holds the attack line, in its dive, until the last bomb has
+  left, then flies the drawn egress from there (`src/lib/playback/hold.ts`). The
+  card and planner map still draw the turn at the first release.
+- Blast rule: every bomb is tested at its own place and moment. Spacing rule:
+  the frag time runs from the first jet's last bomb to the second's first.
+- Time over target is the aimed bomb: the first, or the middle when centred.
+- A warning, never an error, when the last release is below the weapon's floor
+  or the string runs into the ground.
 
 ## Slices
 
-1. Maths, the first settings, panel fields, card lines. **Done.**
-2. The other jets. **Done**, except the Mirage F1 and releases of more than two.
-3. Impact dots on the attack editor's map, redrawn as the timing changes, with a
-   button that zooms to them. **Done.** Still to do: the planner map and the card
-   picture.
-4. Playback showing every bomb, and the frag check allowing for the string
-   (both assume one bomb today, at TOT).
+All four are built (0.5.0): maths and settings, every jet but the Mirage F1,
+impacts on both maps and the card, playback and frag check. What is left out is
+on the roadmap.

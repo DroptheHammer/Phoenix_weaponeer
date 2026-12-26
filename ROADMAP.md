@@ -8,7 +8,7 @@ kneeboard cards.
 decided. The detail behind every line is in `docs/SESSION_HISTORY.md`
 (newest-first). Finished plans and reviews are in `docs/archive/`.
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 
 ---
 
@@ -205,14 +205,11 @@ counts (2), CLI loadouts (3), numbers (4), loft (5).
   `Other Items/card-themes/wcag/` on the main Mac.
 
 ### Output
-- [ ] **Kneeboard folders per F-14 variant** (issue 7). One folder serves every
-      Tomcat today (`F-14B`); DCS keeps one per variant (the A models, the B,
-      the B(U)). Check the exact folder names against the game or Heatblur's
-      documentation first.
-- [ ] **Ripple spacing** (issues 5 and 6, the main feature proposed for 0.5.0).
-      Number of bombs and milliseconds between them from speed, height and the
-      length to cover, drawn over the target and printed on the card. Needs its
-      own plan.
+- [ ] **Ripple, what 0.5.0 left out** (`docs/RIPPLE_PLAN.md`): the Mirage F1,
+      releases of more than two at once, wind, the playback's side view showing
+      every bomb, and the card and planner map drawing the egress from the last
+      release (both still turn at the first). F-15E and AV-8B settings rest on
+      Chuck's guides only, and no ripple has been measured in DCS.
 - [ ] PDF export. Only if the squadron asks for it.
 
 ### Untested platforms
@@ -251,6 +248,16 @@ waypoint list on 2026-10-03).
 ---
 
 ## Shipped
+
+### v0.5.0 — 2026-12-26
+- **Ripple spacing** (issues 5 and 6): each jet's setting as the jet takes it
+  (feet or milliseconds), or the length to cover and the setting worked out.
+  Impacts are drawn on the editor map, the planner map and in a panel on the
+  card; the playback drops every bomb while the jet holds the attack line; the
+  frag check covers the whole string; a dive string that runs below min safe
+  or into the ground is warned. No wind.
+- **A kneeboard folder for each DCS variant** of the F-14, A-10C and Mirage F1
+  (issue 7), named as DCS names it.
 
 ### v0.4.1 — 2026-12-25
 - **Manual sight figures come from the jet's own sight table** (F-5E, F-4E,

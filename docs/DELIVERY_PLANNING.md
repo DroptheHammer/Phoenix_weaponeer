@@ -668,3 +668,8 @@ carries a figure:
 - No notice on opening a mission saved before 0.4.1: its old fixed number is
   simply no longer printed.
 - The F-4E's own bombing calculator is not read.
+
+## Ripple (0.5.0)
+
+Decisions, per-jet settings with what was read, and the maths are in
+`docs/RIPPLE_PLAN.md`.
